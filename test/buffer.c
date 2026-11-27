@@ -47,7 +47,8 @@ static void Test_Buffer_init(Test_Buffer* self, const char8_t* data, int error) 
     self->error = error;
 }
 
-static int Test_Reader(void* ud, char** strptr, size_t* sizeptr) {
+static int Test_Reader(void* ud, ELTN_Pool * pool, char** strptr,
+                       size_t* sizeptr) {
     Test_Buffer* self = (Test_Buffer *) ud;;
     size_t old_idx = self->idx;
     size_t size = 0;
@@ -63,7 +64,8 @@ static int Test_Reader(void* ud, char** strptr, size_t* sizeptr) {
         self->idx = self->len;
     }
     size = self->idx - old_idx;
-    str = (char *)calloc(size + 1, sizeof(char));
+    str = (char *)ELTN_Pool_alloc(pool, (size + 1) * sizeof(char));
+    memset(str, 0, (size + 1) * sizeof(char));
     memcpy(str, self->buf + old_idx, size);
 
     (*sizeptr) = size;
@@ -187,9 +189,11 @@ void buffer_read() {
     const char* data = "this is a medium sized string.";
     Test_Buffer testbuf;
     char8_t outbuf[BUFFER_SIZE];
+    int status;
 
     Test_Buffer_init(&testbuf, (char8_t *) data, 0);
-    lok(0 < ELTN_Buffer_read(buffer, Test_Reader, &testbuf));
+    status = ELTN_Buffer_read(buffer, Test_Reader, &testbuf);
+    lok(0 < status);
     memset(outbuf, 0, sizeof(outbuf));
     read_all_buffer(buffer, outbuf, sizeof(outbuf));
     lsequal(data, (const char *)outbuf);

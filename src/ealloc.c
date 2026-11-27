@@ -120,6 +120,18 @@ void ELTN_free(ELTN_Pool* h, void* ptr) {
     }
 }
 
+ELTN_API void* ELTN_Pool_alloc(ELTN_Pool * pool, size_t size) {
+    return ELTN_alloc(pool, size);
+}
+
+ELTN_API void* ELTN_Pool_realloc(ELTN_Pool * pool, void* ptr, size_t newsize) {
+    return ELTN_realloc(pool, ptr, newsize);
+}
+
+ELTN_API void ELTN_Pool_free(ELTN_Pool * pool, void* ptr) {
+    ELTN_free(pool, ptr);
+}
+
 void ELTN_copy_string(ELTN_Pool* h, char8_t** strptr, size_t* lenptr,
                       const char8_t* srcstr, size_t srclen) {
     char8_t* dest = (char8_t *) ELTN_alloc(h, srclen + 1);

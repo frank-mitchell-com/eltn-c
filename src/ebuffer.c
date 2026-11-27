@@ -150,7 +150,8 @@ static ssize_t read_into_buffer(ELTN_Buffer* self) {
     ssize_t writeresult = 0;
     size_t readsize = 0;
     char* text = NULL;
-    int errcode = self->reader(self->reader_state, &text, &readsize);
+    int errcode =
+        self->reader(self->reader_state, self->pool, &text, &readsize);
 
     if (text == NULL) {
         self->eof = true;
@@ -158,7 +159,7 @@ static ssize_t read_into_buffer(ELTN_Buffer* self) {
     }
 
     writeresult = ELTN_Buffer_write(self, text, readsize);
-    free(text);
+    ELTN_Pool_free(self->pool, text);
 
     if (errcode != 0) {
         self->eof = true;

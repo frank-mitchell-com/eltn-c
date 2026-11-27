@@ -69,6 +69,7 @@ void iterator() {
             lok(false);
             break;
         }
+        ELTN_Pool_free(NULL, str);
         ksi_count++;
     }
     lequal(3, ksi_count);

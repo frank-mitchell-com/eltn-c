@@ -330,6 +330,7 @@ void Key_Set_Iterator_string(Key_Set_Iterator* self, char** strptr,
     if (self->index <= self->length && strptr != NULL && lenptr != NULL) {
         Key* p = &(self->keys[self->index]);
 
-        ELTN_new_string(strptr, lenptr, (const char *)p->str, p->len);
+        ELTN_copy_string(self->pool, (char8_t**)strptr, lenptr, p->str,
+                         p->len);
     }
 }

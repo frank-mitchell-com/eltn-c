@@ -127,7 +127,8 @@ typedef void* (*ELTN_Alloc)(void* state, void* ptr, size_t size);
  *         the value of `errno` at the time of a system error,
  *         or a negative value in case of an application error.
  */
-typedef int (*ELTN_Reader)(void* state, char** strptr, size_t* nreadptr);
+typedef int (*ELTN_Reader)(void* state, ELTN_Pool * pool, char** strptr,
+                           size_t* nreadptr);
 
 /**
  * A callback the {@link ELTN_Emitter} uses to write an ELTN document.
@@ -949,6 +950,36 @@ ELTN_API void ELTN_Pool_release(ELTN_Pool ** hptr);
  * @param src the reference to copy into the value of @p dest.
  */
 ELTN_API void ELTN_Pool_set(ELTN_Pool ** dest, ELTN_Pool ** src);
+
+/**
+ * Allocate a block of memory from a pool.
+ *
+ * @param pool  the source of the memory block
+ * @param size  the size of the memory block
+ *
+ * @return a block of memory, or NULL if pool is out of memory.
+ */
+ELTN_API void* ELTN_Pool_alloc(ELTN_Pool * pool, size_t size);
+
+/**
+ * Reallocate a block of memory from a pool, expanding or contracting
+ * as necessary.
+ *
+ * @param pool      the source of the memory block
+ * @param ptr       the block to resize
+ * @param newsize   the size of the memory block
+ *
+ * @return a block of memory, or NULL if pool is out of memory.
+ */
+ELTN_API void* ELTN_Pool_realloc(ELTN_Pool * pool, void* ptr, size_t newsize);
+
+/**
+ * Free a block of memory from a pool.
+ *
+ * @param pool      the source of the memory block
+ * @param ptr       the block to free
+ */
+ELTN_API void ELTN_Pool_free(ELTN_Pool * pool, void* ptr);
 
 #ifdef __cplusplus
 }
