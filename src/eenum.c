@@ -67,10 +67,12 @@ static Name_Record ERROR_NAMES[] = {
 static const size_t ERROR_NAME_COUNT =
     sizeof(ERROR_NAMES) / sizeof(Name_Record);
 
-static void name_to_string(const char* name, char** strptr, size_t* sizeptr) {
+static void name_to_string(const char* name, ELTN_Pool* pool, char** strptr,
+                           size_t* sizeptr) {
     size_t len = strlen(name);
 
-    ELTN_new_string(strptr, sizeptr, name, len);
+    ELTN_copy_string(pool, (char8_t**)strptr, sizeptr,
+                     (const char8_t*) name, len);
 }
 
 ELTN_API const char* ELTN_Event_name(ELTN_Event e) {
@@ -81,8 +83,9 @@ ELTN_API const char* ELTN_Event_name(ELTN_Event e) {
     }
 }
 
-ELTN_API void ELTN_Event_string(ELTN_Event e, char** strptr, size_t* sizeptr) {
-    name_to_string(ELTN_Event_name(e), strptr, sizeptr);
+ELTN_API void ELTN_Event_string(ELTN_Event e, ELTN_Pool* pool, char** strptr,
+                                size_t* sizeptr) {
+    name_to_string(ELTN_Event_name(e), pool, strptr, sizeptr);
 }
 
 static int key_cmp(const void* key, const void* rec) {
@@ -105,6 +108,7 @@ ELTN_API const char* ELTN_Error_name(ELTN_Error e) {
     return result->name;
 }
 
-ELTN_API void ELTN_Error_string(ELTN_Error e, char** strptr, size_t* sizeptr) {
-    name_to_string(ELTN_Error_name(e), strptr, sizeptr);
+ELTN_API void ELTN_Error_string(ELTN_Error e, ELTN_Pool* pool, char** strptr,
+                                size_t* sizeptr) {
+    name_to_string(ELTN_Error_name(e), pool, strptr, sizeptr);
 }

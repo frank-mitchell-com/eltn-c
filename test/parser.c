@@ -43,7 +43,7 @@ void assert_string_equal(ELTN_Parser* parser, const char* expected) {
     lequal((int)strlen(expected), (int)len);
     if (str != NULL) {
         lsequal(expected, str);
-        free(str);
+        ELTN_Parser_free_value(parser, str);
     }
 }
 
@@ -57,24 +57,23 @@ void assert_text_equal(ELTN_Parser* parser, const char* expected) {
     lequal((int)strlen(expected), (int)len);
     if (str != NULL) {
         lsequal(expected, str);
-        free(str);
+        ELTN_Parser_free_value(parser, str);
     }
 }
 
-void assert_current_key_equal(ELTN_Parser* parser, ELTN_Event expectedtype,
+void assert_current_key_equal(ELTN_Parser* parser, bool isnumber,
                               const char* expected) {
-    ELTN_Event type = ELTN_ERROR;
     char* str = NULL;
     size_t len = 0;
 
-    ELTN_Parser_current_key(parser, &type, &str, &len);
+    ELTN_Parser_current_key(parser, &str, &len);
 
-    lequal(expectedtype, type);
+    lequal(isnumber, ELTN_Parser_current_key_is_number(parser));
     lok(str != NULL);
     lequal((int)strlen(expected), (int)len);
     if (str != NULL) {
         lsequal(expected, str);
-        free(str);
+        ELTN_Parser_free_value(parser, str);
     }
 }
 
@@ -446,13 +445,13 @@ void document_with_levels() {
     assert_text_equal(parser, "toplevel");
     assert_string_equal(parser, "toplevel");
     lequal(0, (int)ELTN_Parser_depth(parser));
-    assert_current_key_equal(parser, ELTN_DEF_NAME, "toplevel");
+    assert_current_key_equal(parser, false, "toplevel");
     lok(ELTN_Parser_has_next(parser));
 
     ELTN_Parser_next(parser);
     lequal(ELTN_TABLE_START, ELTN_Parser_event(parser));
     lequal(1, (int)ELTN_Parser_depth(parser));
-    assert_current_key_equal(parser, ELTN_DEF_NAME, "toplevel");
+    assert_current_key_equal(parser, false, "toplevel");
     lok(ELTN_Parser_has_next(parser));
 
     ELTN_Parser_next(parser);
@@ -460,13 +459,13 @@ void document_with_levels() {
     assert_text_equal(parser, "array");
     assert_string_equal(parser, "array");
     lequal(1, (int)ELTN_Parser_depth(parser));
-    assert_current_key_equal(parser, ELTN_KEY_STRING, "array");
+    assert_current_key_equal(parser, false, "array");
     lok(ELTN_Parser_has_next(parser));
 
     ELTN_Parser_next(parser);
     lequal(ELTN_TABLE_START, ELTN_Parser_event(parser));
     lequal(2, (int)ELTN_Parser_depth(parser));
-    assert_current_key_equal(parser, ELTN_KEY_STRING, "array");
+    assert_current_key_equal(parser, false, "array");
     lok(ELTN_Parser_has_next(parser));
 
     ELTN_Parser_next(parser);
@@ -475,7 +474,7 @@ void document_with_levels() {
     assert_string_equal(parser, "4");
     lequal(4, (int)ELTN_Parser_integer(parser));
     lequal(2, (int)ELTN_Parser_depth(parser));
-    assert_current_key_equal(parser, ELTN_KEY_INTEGER, "1");
+    assert_current_key_equal(parser, true, "1");
     lok(ELTN_Parser_has_next(parser));
 
     ELTN_Parser_next(parser);
@@ -484,7 +483,7 @@ void document_with_levels() {
     assert_string_equal(parser, "6");
     lequal(6, (int)ELTN_Parser_integer(parser));
     lequal(2, (int)ELTN_Parser_depth(parser));
-    assert_current_key_equal(parser, ELTN_KEY_INTEGER, "2");
+    assert_current_key_equal(parser, true, "2");
     lok(ELTN_Parser_has_next(parser));
 
     ELTN_Parser_next(parser);
@@ -493,13 +492,13 @@ void document_with_levels() {
     assert_string_equal(parser, "8");
     lequal(8, (int)ELTN_Parser_integer(parser));
     lequal(2, (int)ELTN_Parser_depth(parser));
-    assert_current_key_equal(parser, ELTN_KEY_INTEGER, "3");
+    assert_current_key_equal(parser, true, "3");
     lok(ELTN_Parser_has_next(parser));
 
     ELTN_Parser_next(parser);
     lequal(ELTN_TABLE_END, ELTN_Parser_event(parser));
     lequal(1, (int)ELTN_Parser_depth(parser));
-    assert_current_key_equal(parser, ELTN_KEY_STRING, "array");
+    assert_current_key_equal(parser, false, "array");
     lok(ELTN_Parser_has_next(parser));
 
     ELTN_Parser_next(parser);
@@ -507,7 +506,7 @@ void document_with_levels() {
     assert_text_equal(parser, "key");
     assert_string_equal(parser, "key");
     lequal(1, (int)ELTN_Parser_depth(parser));
-    assert_current_key_equal(parser, ELTN_KEY_STRING, "key");
+    assert_current_key_equal(parser, false, "key");
     lok(ELTN_Parser_has_next(parser));
 
     ELTN_Parser_next(parser);
@@ -515,13 +514,13 @@ void document_with_levels() {
     assert_text_equal(parser, "\"value\"");
     assert_string_equal(parser, "value");
     lequal(1, (int)ELTN_Parser_depth(parser));
-    assert_current_key_equal(parser, ELTN_KEY_STRING, "key");
+    assert_current_key_equal(parser, false, "key");
     lok(ELTN_Parser_has_next(parser));
 
     ELTN_Parser_next(parser);
     lequal(ELTN_TABLE_END, ELTN_Parser_event(parser));
     lequal(0, (int)ELTN_Parser_depth(parser));
-    assert_current_key_equal(parser, ELTN_DEF_NAME, "toplevel");
+    assert_current_key_equal(parser, false, "toplevel");
     lok(ELTN_Parser_has_next(parser));
 
     ELTN_Parser_next(parser);

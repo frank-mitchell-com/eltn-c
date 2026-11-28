@@ -50,7 +50,7 @@ static void assert_current_path(ELTN_Emitter* emitter, const char* path) {
     if (str != NULL) {
         lsequal(path, str);
     }
-    free(str);
+    ELTN_Emitter_free_string(emitter, str);
 }
 
 void emitter_smoke() {
@@ -68,7 +68,7 @@ void emitter_smoke() {
     if (result != NULL) {
         lsequal("", result);
         lequal(0, (int)reslen);
-        free(result);
+        ELTN_Emitter_free_string(emitter, result);
     }
 
     ELTN_Emitter_free(emitter);
@@ -110,7 +110,7 @@ void emitter_def_table() {
     if (result != NULL) {
         lsequal(expected, result);
         lequal(explen, (int)reslen);
-        free(result);
+        ELTN_Emitter_free_string(emitter, result);
     }
 
     ELTN_Emitter_free(emitter);
@@ -162,7 +162,7 @@ void emitter_table() {
     if (result != NULL) {
         lsequal(expected, result);
         lequal(explen, (int)reslen);
-        free(result);
+        ELTN_Emitter_free_string(emitter, result);
     }
 
     ELTN_Emitter_free(emitter);
@@ -268,7 +268,7 @@ void emitter_current_path() {
     if (result != NULL) {
         lsequal(expected, result);
         lequal(explen, (int)reslen);
-        free(result);
+        ELTN_Emitter_free_string(emitter, result);
     }
 
     ELTN_Emitter_free(emitter);
@@ -333,7 +333,7 @@ void emitter_all_key_types() {
     if (result != NULL) {
         lsequal(expected, result);
         lequal(explen, (int)reslen);
-        free(result);
+        ELTN_Emitter_free_string(emitter, result);
     }
 
     ELTN_Emitter_free(emitter);
@@ -397,7 +397,7 @@ void emitter_all_value_types() {
     if (result != NULL) {
         lsequal(expected, result);
         lequal(explen, (int)reslen);
-        free(result);
+        ELTN_Emitter_free_string(emitter, result);
     }
 
     ELTN_Emitter_free(emitter);
@@ -446,7 +446,7 @@ void emitter_long_strings() {
     if (result != NULL) {
         lsequal(expected, result);
         lequal(explen, (int)reslen);
-        free(result);
+        ELTN_Emitter_free_string(emitter, result);
     }
 
     ELTN_Emitter_free(emitter);
@@ -514,7 +514,7 @@ void emitter_comments() {
     if (result != NULL) {
         lsequal(expected, result);
         lequal(explen, (int)reslen);
-        free(result);
+        ELTN_Emitter_free_string(emitter, result);
     }
 
     ELTN_Emitter_free(emitter);
@@ -567,17 +567,13 @@ void emitter_no_pretty() {
     if (result != NULL) {
         lsequal(expected, result);
         lequal(explen, (int)reslen);
-        free(result);
+        ELTN_Emitter_free_string(emitter, result);
     }
 
     ELTN_Emitter_free(emitter);
 }
 
 void emitter_error() {
-    /*
-     * TODO: test error path
-     * TODO: on error, other functions disabled (like the parser)
-     */
     ELTN_Emitter* emitter = ELTN_Emitter_new();
     char* result = NULL;
     size_t reslen = 0;
@@ -608,13 +604,13 @@ void emitter_error() {
     lok(!ok);
     ELTN_Emitter_error_path(emitter, &result, &reslen);
     lsequal("table.another", result);
-    free(result);
+    ELTN_Emitter_free_string(emitter, result);
     ok = (ELTN_Emitter_key_string(emitter, "third", 5));
     lequal(ELTN_ERR_DUPLICATE_KEY, ELTN_Emitter_error_code(emitter));
     lok(!ok);
     ELTN_Emitter_error_path(emitter, &result, &reslen);
     lsequal("table.another", result);
-    free(result);
+    ELTN_Emitter_free_string(emitter, result);
 
     ELTN_Emitter_clear_error(emitter);
 
@@ -623,7 +619,7 @@ void emitter_error() {
     lok(ok);
     ELTN_Emitter_error_path(emitter, &result, &reslen);
     lsequal("", result);
-    free(result);
+    ELTN_Emitter_free_string(emitter, result);
 
     ELTN_Emitter_free(emitter);
 }

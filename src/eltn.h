@@ -183,11 +183,12 @@ ELTN_API const char* ELTN_Event_name(ELTN_Event event);
  *
  * @param event the ELTN_Event code
  * @param strptr a pointer to a string variable that receives a newly allocated
- *               string; the caller must call `free()` on it when finished.
+ *               string; the caller must call `ELTN_Pool_free()`
+ *               on it when finished.
  * @param sizeptr a pointer to receive the length of @p strptr.
  */
-ELTN_API void ELTN_Event_string(ELTN_Event event, char** strptr,
-                                size_t* sizeptr);
+ELTN_API void ELTN_Event_string(ELTN_Event event, ELTN_Pool* pool,
+                                char** strptr, size_t* sizeptr);
 
 
 /**
@@ -220,11 +221,12 @@ ELTN_API const char* ELTN_Error_name(ELTN_Error error);
  *
  * @param error  the ELTN_Error code
  * @param strptr a pointer to a string variable that receives a newly allocated
- *               string; the caller must call `free()` on it when finished.
+ *               string; the caller must call `ELTN_Pool_free()`
+ *               on it when finished.
  * @param sizeptr a pointer to receive the length of @p strptr.
  */
-ELTN_API void ELTN_Error_string(ELTN_Error error, char** strptr,
-                                size_t* sizeptr);
+ELTN_API void ELTN_Error_string(ELTN_Error error, ELTN_Pool* pool,
+                                char** strptr, size_t* sizeptr);
 
 /**
  * Create a new parser instance.
@@ -342,18 +344,28 @@ ELTN_API unsigned int ELTN_Parser_depth(ELTN_Parser * parser);
  * this is the string value of the key just set by the completed Table.
  * In all other cases, this value is the most recent key or definition
  * name encountered.
+ * 
+ * @param parser the parser.
+ * @param typeptr (out) a variable which holds the key's type.
+ * @param strptr (out) a variable which holds the key's C string value.
+ * @param lenptr (out) a variable which holds the key's string length.
  */
 ELTN_API void ELTN_Parser_current_key(ELTN_Parser * parser,
-                                      ELTN_Event * typeptr, char** strptr,
-                                      size_t* lenptr);
-
+                                      char** strptr, size_t* lenptr);
+/**
+ * Whether the current key is a number.
+ *
+ * @param parser the parser.
+ * @return true if the current key represents a numeric value.
+ */
+ELTN_API bool ELTN_Parser_current_key_is_number(ELTN_Parser * parser);
 
 /**
- * Copies the text of the current event.
+ * Copies the text of the current event to a fresh memory block.
  * In all cases the text comes directly from the parsed document, save
  * for normalizing newlines to the single character "\n".
  * Upon `ELTN_ERROR` this is the text that provoked the error.
- * The copy may be freed by `free()`.
+ * The copy may be freed by `ELTN_Parser_free_value()`.
  *
  * @param parser the parser.
  * @param strptr a pointer to receive a copy of the text.
@@ -363,7 +375,7 @@ ELTN_API void ELTN_Parser_text(ELTN_Parser * parser, char** strptr,
                                size_t* lenptr);
 
 /**
- * Copies the string value of the current event.
+ * Copies the string value of the current event to a fresh memory block.
  * Upon `ELTN_DEF_NAME`, `ELTN_KEY_STRING` and `ELTN_VALUE_STRING`
  * this is the value of the key or value with quote marks removed and escaped
  * sequences resolved.
@@ -371,7 +383,7 @@ ELTN_API void ELTN_Parser_text(ELTN_Parser * parser, char** strptr,
  * `ELTN_TABLE_END` this value may be blank or uninformative.
  * In all other cases it is the string value of the number, integer, boolean,
  * or nil of the current definition, key or value.
- * The copy may be freed by `free()`.
+ * The copy may be freed by `ELNT_Parser_free_value()`.
  *
  * @param parser the parser.
  * @param strptr a pointer to receive a copy of the string.
@@ -379,6 +391,18 @@ ELTN_API void ELTN_Parser_text(ELTN_Parser * parser, char** strptr,
  */
 ELTN_API void ELTN_Parser_string(ELTN_Parser * parser, char** strptr,
                                  size_t* lenptr);
+
+/**
+ * Returns a string value back to the memory pool.
+ *
+ * @param parser the parser.
+ * @param value the memory block
+ *
+ * @see ELTN_Parser_current_key()
+ * @see ELTN_Parser_text()
+ * @see ELTN_Parser_string()
+ */
+ELTN_API void ELTN_Parser_free_value(ELTN_Parser * parser, char* value);
 
 /**
  * Returns the numeric value associated with the current event.
@@ -755,7 +779,7 @@ ELTN_API unsigned int ELTN_Emitter_current_depth(ELTN_Emitter * emitter);
  * Boolean keys will be either "true" or "false".
  *
  * The resulting string will be allocated from the heap.  The caller must
- * `free()` it when done.
+ * `ELTN_Emitter_free_string()` it when done.
  *
  * @param emitter the emitter
  * @param strptr a pointer to the string to be created; may not be NULL.
@@ -780,7 +804,7 @@ ELTN_API ELTN_Error ELTN_Emitter_error_code(ELTN_Emitter * emitter);
  * See ELTN_Emitter_current_path() for the format of a path string.
  *
  * The resulting string will be allocated from the heap.  The caller must
- * `free()` it when done.
+ * `ELTN_Emitter_free_string()` on it when done.
  *
  * @param emitter the emitter
  * @param strptr a pointer to the string to be created; may not be NULL.
@@ -790,6 +814,15 @@ ELTN_API ELTN_Error ELTN_Emitter_error_code(ELTN_Emitter * emitter);
  */
 ELTN_API void ELTN_Emitter_error_path(ELTN_Emitter * emitter, char** strptr,
                                       size_t* lenptr);
+
+/**
+ * Free the string provided by `ELTN_Emitter_current_path`, 
+ * `ELTN_Emitter_error_path`, or `ELTN_Emitter_write_string`.
+ *
+ * @param emitter the emitter
+ * @param str the string previously created.
+ */
+ELTN_API void ELTN_Emitter_free_string(ELTN_Emitter * emitter, char* str);
 
 /**
  * Clears the most recent error.
@@ -858,7 +891,7 @@ ELTN_API ssize_t ELTN_Emitter_length(ELTN_Emitter * emitter);
  * Produces the current document text as a string.
  *
  * The string created will be allocated from the heap.  The caller must use
- * `free()` on it when they are done.
+ * `ELTN_Emitter_free_string()` on it when they are done.
  *
  * @param emitter the emitter
  * @param strptr a pointer to the variable which will receive the string;

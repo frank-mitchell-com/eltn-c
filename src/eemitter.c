@@ -81,7 +81,7 @@ struct ELTN_Emitter {
     Key_Stack_Frame* bottom;
     unsigned int depth;
     ELTN_Error error_code;
-    char* error_path;
+    char8_t* error_path;
     size_t error_path_len;
 };
 
@@ -244,7 +244,7 @@ static void set_last_key(ELTN_Emitter* self, const char* key, size_t keylen) {
     }
 }
 
-static void copy_path(ELTN_Emitter* self, ELTN_Pool* pool, char** strptr,
+static void copy_path(ELTN_Emitter* self, ELTN_Pool* pool, char8_t** strptr,
                       size_t* lenptr) {
     String_Buffer* path = String_Buffer_new_with_pool(pool);
     bool first = true;
@@ -259,7 +259,7 @@ static void copy_path(ELTN_Emitter* self, ELTN_Pool* pool, char** strptr,
             first = false;
         }
     }
-    String_Buffer_to_string(path, strptr, lenptr);
+    String_Buffer_to_string(path, (char **)strptr, lenptr);
     String_Buffer_free(path);
 }
 
@@ -629,7 +629,7 @@ ELTN_API unsigned int ELTN_Emitter_current_depth(ELTN_Emitter* self) {
 
 ELTN_API void ELTN_Emitter_current_path(ELTN_Emitter* self, char** strptr,
                                         size_t* lenptr) {
-    copy_path(self, NULL, strptr, lenptr);
+    copy_path(self, self->pool, (char8_t **)strptr, lenptr);
 }
 
 ELTN_API ELTN_Error ELTN_Emitter_error_code(ELTN_Emitter* self) {
@@ -639,10 +639,15 @@ ELTN_API ELTN_Error ELTN_Emitter_error_code(ELTN_Emitter* self) {
 ELTN_API void ELTN_Emitter_error_path(ELTN_Emitter* self, char** strptr,
                                       size_t* lenptr) {
     if (self->error_path == NULL) {
-        ELTN_new_string(strptr, lenptr, "", 0);
+        ELTN_copy_c_string(self->pool, strptr, lenptr, (const char8_t*)"", 0);
     } else {
-        ELTN_new_string(strptr, lenptr, self->error_path, self->error_path_len);
+        ELTN_copy_c_string(self->pool, strptr, lenptr, self->error_path,
+                           self->error_path_len);
     }
+}
+
+ELTN_API void ELTN_Emitter_free_string(ELTN_Emitter* self, char* str) {
+    ELTN_free(self->pool, str);
 }
 
 ELTN_API void ELTN_Emitter_clear_error(ELTN_Emitter* self) {
@@ -708,7 +713,7 @@ ELTN_API void ELTN_Emitter_write_string(ELTN_Emitter* self, char** strptr,
         return;
     }
 
-    buffer = String_Buffer_new_with_pool(NULL);
+    buffer = String_Buffer_new_with_pool(self->pool);
     nwritten = ELTN_Emitter_write(self, String_Buffer_Writer, buffer);
     if (nwritten < 0 && self->error_code == ELTN_OK) {
         self->error_code = ELTN_ERR_UNKNOWN;

@@ -35,6 +35,7 @@ void string_quotes() {
     ELTN_unescape_quoted_string(NULL, (const char8_t*)data, strlen(data), &str, &len);
     lequal((int)strlen(expect), (int)len);
     lsequal(expect, (const char*)str);
+    ELTN_Pool_free(NULL, str);
 }
 
 void string_simple_escapes() {
@@ -46,6 +47,7 @@ void string_simple_escapes() {
     ELTN_unescape_quoted_string(NULL, (const char8_t*)data, strlen(data), &str, &len);
     lequal((int)strlen(expect), (int)len);
     lsequal(expect, (const char*)str);
+    ELTN_Pool_free(NULL, str);
 }
 
 void string_escaped_newline() {
@@ -57,6 +59,7 @@ void string_escaped_newline() {
     ELTN_unescape_quoted_string(NULL, (const char8_t *)data, strlen(data), &str, &len);
     lequal((int)strlen(expect), (int)len);
     lsequal(expect, (const char*)str);
+    ELTN_Pool_free(NULL, str);
 }
 
 void string_backslash_z() {
@@ -68,6 +71,7 @@ void string_backslash_z() {
     ELTN_unescape_quoted_string(NULL, (const char8_t *)data, strlen(data), &str, &len);
     lequal((int)strlen(expect), (int)len);
     lsequal(expect, (const char*)str);
+    ELTN_Pool_free(NULL, str);
 }
 
 void string_hex_escapes() {
@@ -79,6 +83,7 @@ void string_hex_escapes() {
     ELTN_unescape_quoted_string(NULL, (const char8_t *)data, strlen(data), &str, &len);
     lequal((int)strlen(expect), (int)len);
     lsequal(expect, (const char*)str);
+    ELTN_Pool_free(NULL, str);
 }
 
 void string_octal_escapes() {
@@ -90,6 +95,7 @@ void string_octal_escapes() {
     ELTN_unescape_quoted_string(NULL, (const char8_t *)data, strlen(data), &str, &len);
     lequal((int)strlen(expect) + 1, (int)len);
     lsequal(expect, (const char*)str);
+    ELTN_Pool_free(NULL, str);
 }
 
 void string_unicode_escapes() {
@@ -102,6 +108,7 @@ void string_unicode_escapes() {
     ELTN_unescape_quoted_string(NULL, (const char8_t *)data, strlen(data), &str, &len);
     lequal((int)strlen(expect), (int)len);
     lsequal(expect, (const char*)str);
+    ELTN_Pool_free(NULL, str);
 }
 
 void long_string_quotes() {
@@ -115,6 +122,7 @@ void long_string_quotes() {
                              &str, &len);
     lequal((int)strlen(expect), (int)len);
     lsequal(expect, (const char*)str);
+    ELTN_Pool_free(NULL, str);
 }
 
 void long_string_short() {
@@ -127,6 +135,7 @@ void long_string_short() {
                              &str, &len);
     lequal((int)strlen(expect), (int)len);
     lsequal(expect, (const char*)str);
+    ELTN_Pool_free(NULL, str);
 }
 
 void comment_content() {
@@ -139,6 +148,7 @@ void comment_content() {
     ELTN_trim_comment(NULL, (const char8_t *)data, strlen(data), &str, &len);
     lequal((int)strlen(expect), (int)len);
     lsequal(expect, (const char*)str);
+    ELTN_Pool_free(NULL, str);
 }
 
 void long_comment_content() {
@@ -151,6 +161,7 @@ void long_comment_content() {
     ELTN_trim_comment(NULL, (const char8_t *)data, strlen(data), &str, &len);
     lequal((int)strlen(expect), (int)len);
     lsequal(expect, (const char*)str);
+    ELTN_Pool_free(NULL, str);
 }
 
 void long_comment_not() {
@@ -163,6 +174,7 @@ void long_comment_not() {
     ELTN_trim_comment(NULL, (const char8_t *)data, strlen(data), &str, &len);
     lequal((int)strlen(expect), (int)len);
     lsequal(expect, (const char*)str);
+    ELTN_Pool_free(NULL, str);
 }
 
 void quoted_string() {
@@ -179,7 +191,7 @@ void quoted_string() {
     if (actual != NULL) {
         lsequal(expect, actual);
     }
-    free(actual);
+    ELTN_Pool_free(NULL, actual);
 }
 
 void quoted_string_with_utf8() {
@@ -196,7 +208,7 @@ void quoted_string_with_utf8() {
     if (actual != NULL) {
         lsequal(expect, actual);
     }
-    free(actual);
+    ELTN_Pool_free(NULL, actual);
 }
 
 void quoted_string_with_latin1() {
@@ -213,7 +225,7 @@ void quoted_string_with_latin1() {
     if (actual != NULL) {
         lsequal(expect, (char *)actual);
     }
-    free(actual);
+    ELTN_Pool_free(NULL, actual);
 }
 
 void quoted_long_string() {
@@ -238,7 +250,7 @@ void quoted_long_string() {
     if (actual != NULL) {
         lsequal(expect, (char *)actual);
     }
-    free(actual);
+    ELTN_Pool_free(NULL, actual);
 }
 
 void formatted_comment() {
@@ -257,7 +269,7 @@ void formatted_comment() {
     if (actual != NULL) {
         lsequal(expect, (char *)actual);
     }
-    free(actual);
+    ELTN_Pool_free(NULL, actual);
 }
 
 void formatted_long_comment() {
@@ -282,7 +294,7 @@ void formatted_long_comment() {
     if (actual != NULL) {
         lsequal(expect, (char *)actual);
     }
-    free(actual);
+    ELTN_Pool_free(NULL, actual);
 }
 
 /*

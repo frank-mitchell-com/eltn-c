@@ -45,7 +45,7 @@ typedef struct Stack_Frame Stack_Frame;
 struct Stack_Frame {
     unsigned int depth;         /* should match the current depth */
 
-    ELTN_Event key_type;
+    Key_Type key_type;
     char8_t* key;
     size_t keylen;
     unsigned int last_ikey;     /* for values without explicit keys */
@@ -177,16 +177,22 @@ ELTN_API unsigned int ELTN_Parser_depth(ELTN_Parser* self) {
     return self->depth;
 }
 
-ELTN_API void ELTN_Parser_current_key(ELTN_Parser* self, ELTN_Event* typeptr,
+ELTN_API void ELTN_Parser_current_key(ELTN_Parser* self,
                                       char** strptr, size_t* lenptr) {
     if (self->top == NULL) {
-        *typeptr = self->event;
-        ELTN_new_string(strptr, lenptr, "", 0);
+        ELTN_copy_c_string(self->pool, strptr, lenptr, (const char8_t*) "", 0);
     } else {
         // Take this, never-nesters!
-        *typeptr = self->top->key_type;
-        ELTN_new_string(strptr, lenptr,
-                        (const char *)self->top->key, self->top->keylen);
+        ELTN_copy_c_string(self->pool, strptr, lenptr,
+                           self->top->key, self->top->keylen);
+    }
+}
+
+ELTN_API bool ELTN_Parser_current_key_is_number(ELTN_Parser* self) {
+    if (self->top == NULL) {
+        return false;
+    } else {
+        return self->top->key_type == KEY_SET_NUMBER;
     }
 }
 
@@ -197,11 +203,11 @@ ELTN_API void ELTN_Parser_text(ELTN_Parser* self, char** strptr,
     }
 
     if (self->text == NULL) {
-        ELTN_new_string(strptr, sizeptr, "", 0);
+        ELTN_copy_c_string(self->pool, strptr, sizeptr, (const char8_t*)"", 0);
         return;
     }
 
-    ELTN_new_string(strptr, sizeptr, (const char *)self->text, self->text_len);
+    ELTN_copy_c_string(self->pool, strptr, sizeptr, self->text, self->text_len);
 }
 
 ELTN_API void ELTN_Parser_string(ELTN_Parser* self, char** strptr,
@@ -211,12 +217,16 @@ ELTN_API void ELTN_Parser_string(ELTN_Parser* self, char** strptr,
     }
 
     if (self->string == NULL) {
-        ELTN_new_string(strptr, sizeptr, "", 0);
+        ELTN_copy_c_string(self->pool, strptr, sizeptr, (const char8_t*)"", 0);
         return;
     }
 
-    ELTN_new_string(strptr, sizeptr, (const char *)self->string,
-                    self->string_len);
+    ELTN_copy_c_string(self->pool, strptr, sizeptr,
+                       self->string, self->string_len);
+}
+
+ELTN_API void ELTN_Parser_free_value(ELTN_Parser* self, char* str) {
+    ELTN_free(self->pool, str);
 }
 
 ELTN_API double ELTN_Parser_number(ELTN_Parser* self) {
@@ -281,7 +291,7 @@ static void push_stack_frame(ELTN_Parser* self) {
     Stack_Frame* newframe =
         (Stack_Frame *) ELTN_alloc(self->pool, sizeof(Stack_Frame));
     newframe->depth = self->depth;
-    newframe->key_type = self->event;
+    newframe->key_type = KEY_SET_EMPTY;
     newframe->key = NULL;
     newframe->keylen = 0;
     newframe->last_ikey = 0;
@@ -296,7 +306,11 @@ static void set_current_key(ELTN_Parser* self, ELTN_Event type,
     Stack_Frame* topframe = self->top;
 
     ELTN_free(self->pool, topframe->key);
-    topframe->key_type = type;
+    if (type == ELTN_KEY_NUMBER || type == ELTN_KEY_INTEGER) {
+        topframe->key_type = KEY_SET_NUMBER;
+    } else {
+        topframe->key_type = KEY_SET_STRING;
+    }
     topframe->keylen = keylen;
     topframe->key = ELTN_alloc(self->pool, keylen + 2);
     memset(topframe->key, 0, keylen + 2);

@@ -4,32 +4,22 @@ TODO
 Coding
 ------
 
-### Lexer
-
-- Implement Lexer
-  - pass on i/o error
-  - pass on out-of-memory error
-
-- Implement String Routines
-  - plug leak under error conditions
-  - signal error conditions to caller
-
 ### Parser
 
-- Implement Parser
-  - handle i/o errors from buffer
+- Comments as Events
   - enable comments as events, verify they come through
+
+- Transmit Errors to Parser's error fields
+  - Pass I/O errors from Buffer to Parser
+  - Pass Out-Of-Memory errors from Buffer or Lexer to Parser
+  - Pass Out-Of-Memory errors from String Routines to Parser
+  - Look for leaks in String Routines under error conditions
 
 ### Emitter
 
-- Implement Emitter
-  - error detection
-
-### Other Concerns
-
-- List of error codes
-  - every error needs a distinct code
-  - pass messages up from Buffer and Lexer
+- Emitter error detection
+  - Unique codes for all syntax errors
+  - Pass on I/O errors when writing a file
 
 
 Testing
@@ -89,7 +79,7 @@ Testing
 
 ### Other Concerns
 
-- Test `ELTN_Pool` and "ELTN alloc"
+- Test `ELTN_Pool` and  `ELTN_alloc`
   - reference counting
   - allocation of memory
   - strings!
