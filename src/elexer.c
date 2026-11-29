@@ -60,7 +60,7 @@ ELTN_Lexer* ELTN_Lexer_new_with_pool(ELTN_Pool* pool) {
         return NULL;
     }
     self->pool = pool;
-    ELTN_Pool_acquire(&(self->pool));
+    ELTN_Pool_retain(&(self->pool));
     self->token_buffer_size = INIT_BUF_SIZE;
     self->token_buffer = ELTN_alloc(pool, self->token_buffer_size);
     if (self->token_buffer == NULL) {

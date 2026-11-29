@@ -70,7 +70,7 @@ ELTN_Buffer* ELTN_Buffer_new_with_pool(ELTN_Pool* pool) {
     }
     memset(result, 0, sizeof(ELTN_Buffer));
     result->pool = pool;
-    ELTN_Pool_acquire(&(result->pool));
+    ELTN_Pool_retain(&(result->pool));
 
     result->bufsize = INIT_BUF_SIZE;
     result->buffer = (char8_t *) ELTN_alloc(pool, result->bufsize);

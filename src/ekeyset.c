@@ -66,7 +66,7 @@ Key_Set* Key_Set_new_with_pool(ELTN_Pool* pool) {
         return NULL;
     }
     self->pool = pool;
-    ELTN_Pool_acquire(&(self->pool));
+    ELTN_Pool_retain(&(self->pool));
 
     self->arraysize = TABLE_MINSIZ;
     self->array = ELTN_alloc(pool, sizeof(Key) * self->arraysize);
@@ -281,7 +281,7 @@ Key_Set_Iterator* Key_Set_iterator(Key_Set* self) {
     memset(iter, 0, sizeof(Key_Set_iterator));
 
     iter->pool = self->pool;
-    ELTN_Pool_acquire(&(self->pool));
+    ELTN_Pool_retain(&(self->pool));
 
     iter->index = -1;
     iter->length = self->nitems;

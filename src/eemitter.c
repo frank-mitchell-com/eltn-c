@@ -125,7 +125,7 @@ ELTN_API ELTN_Emitter* ELTN_Emitter_new_with_pool(ELTN_Pool* pool) {
         return NULL;
     }
     result->pool = pool;
-    ELTN_Pool_acquire(&(result->pool));
+    ELTN_Pool_retain(&(result->pool));
     /*
      * Properties
      */

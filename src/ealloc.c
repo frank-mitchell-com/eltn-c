@@ -62,7 +62,7 @@ ELTN_API void ELTN_Pool_new_with_alloc(ELTN_Pool** hptr, ELTN_Alloc alloc,
     (*hptr) = self;
 }
 
-ELTN_API void ELTN_Pool_acquire(ELTN_Pool** hptr) {
+ELTN_API void ELTN_Pool_retain(ELTN_Pool** hptr) {
     if (hptr != NULL && (*hptr) != NULL) {
         (*hptr)->refcnt++;
     }
@@ -86,7 +86,7 @@ ELTN_API void ELTN_Pool_set(ELTN_Pool** destptr, ELTN_Pool** srcptr) {
     } else if (destptr != NULL && (*srcptr) != (*destptr)) {
         ELTN_Pool_release(destptr);
         (*destptr) = (*srcptr);
-        ELTN_Pool_acquire(destptr);
+        ELTN_Pool_retain(destptr);
     }
 }
 

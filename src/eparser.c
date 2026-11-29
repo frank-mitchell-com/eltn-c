@@ -99,7 +99,7 @@ ELTN_API ELTN_Parser* ELTN_Parser_new_with_pool(ELTN_Pool* pool) {
         return NULL;
     }
     self->pool = pool;
-    ELTN_Pool_acquire(&(self->pool));
+    ELTN_Pool_retain(&(self->pool));
 
     self->buffer = ELTN_Buffer_new_with_pool(pool);
     if (self->buffer == NULL) {

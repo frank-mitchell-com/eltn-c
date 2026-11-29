@@ -965,7 +965,7 @@ ELTN_API void ELTN_Pool_new_with_alloc(ELTN_Pool ** hptr, ELTN_Alloc alloc,
  *
  * @param hptr pointer to the pointer to the memory pool.
  */
-ELTN_API void ELTN_Pool_acquire(ELTN_Pool ** hptr);
+ELTN_API void ELTN_Pool_retain(ELTN_Pool ** hptr);
 
 /**
  * Remove a reference to the memory pool.
