@@ -182,6 +182,7 @@ ELTN_API const char* ELTN_Event_name(ELTN_Event event);
  * Provides the symbolic name of every ELTN_Event instance.
  *
  * @param event the ELTN_Event code
+ * @param pool   the pool from which to allocate the string
  * @param strptr a pointer to a string variable that receives a newly allocated
  *               string; the caller must call `ELTN_Pool_free()`
  *               on it when finished.
@@ -220,6 +221,7 @@ ELTN_API const char* ELTN_Error_name(ELTN_Error error);
  * Provides the symbolic name of every ELTN_Error instance.
  *
  * @param error  the ELTN_Error code
+ * @param pool   the pool from which to allocate the string
  * @param strptr a pointer to a string variable that receives a newly allocated
  *               string; the caller must call `ELTN_Pool_free()`
  *               on it when finished.
@@ -335,18 +337,17 @@ ELTN_API ELTN_Event ELTN_Parser_event(ELTN_Parser * parser);
 ELTN_API unsigned int ELTN_Parser_depth(ELTN_Parser * parser);
 
 /**
- * The name and type of the current key being processed.
+ * The name of the current key being processed.
  * Upon `ELTN_TABLE_START`
  * this is the string value of the key about to be set by the new Table.
  * Upon `ELTN_TABLE_END`
+ * this is the string value of the key just set by the completed Table.
  * The value is undefined upon `ELTN_STREAM_START`, `ELTN_STREAM_END`,
  * and `ELTN_ERROR`.
- * this is the string value of the key just set by the completed Table.
  * In all other cases, this value is the most recent key or definition
  * name encountered.
  * 
  * @param parser the parser.
- * @param typeptr (out) a variable which holds the key's type.
  * @param strptr (out) a variable which holds the key's C string value.
  * @param lenptr (out) a variable which holds the key's string length.
  */
