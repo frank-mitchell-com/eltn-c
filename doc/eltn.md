@@ -489,7 +489,7 @@ which may be nested [Tables][].
 An identifier may be defined at most once; multiple definitions of the same
 identifier are invalid.
 
-The definition table have a few restrictions relative to [Tables][]:
+The definition table has a few restrictions compared to [Tables][]:
 
 1. The only keys permitted are identifiers, *not* strings or numbers.
 1. The only separators allowed are semicolons.  On the other hand, separators
