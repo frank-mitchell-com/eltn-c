@@ -257,7 +257,7 @@ ELTN_API long int ELTN_Parser_integer(ELTN_Parser* self) {
         }
         return strtol((const char *)self->string, NULL, base);
     default:
-        return 0.0;
+        return 0L;
     }
 }
 
