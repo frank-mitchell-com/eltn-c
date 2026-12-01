@@ -23,7 +23,6 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <errno.h>
-#include "tomlc17.h"
 #include "eltn.h"
 
 /*
@@ -37,12 +36,19 @@ int main(int argc, char** argv) {
     char* outfilename = NULL;
     FILE* ifp = NULL;
     FILE* ofp = NULL;
+    ssize_t readresult, writeresult;
 
     /*
      * Parse args
      */
+    if (argc != 3) {
+        printf("Usage: %s ELTN-INPUT ELTN-OUTPUT\n", argv[0]);
+        result = -1;
+        goto finally;
+    }
 
-    /* TODO */
+    infilename = argv[1];
+    outfilename = argv[2];
 
     /*
      * Read in ELTN
@@ -50,7 +56,7 @@ int main(int argc, char** argv) {
     ifp = fopen(infilename, "r");
     if (ifp == NULL) {
         result = errno;
-        printf("%s: fopen(\"%s\", \"r\") failed: errno = %d; exiting.\n",
+        fprintf(stderr, "%s: fopen(\"%s\", \"r\") failed: errno = %d; exiting.\n",
                 argv[0], infilename, result);
         goto finally;
     }
@@ -63,11 +69,13 @@ int main(int argc, char** argv) {
         goto finally;
     }
 
-    ssize_t readresult = ELTN_Parser_read_file(parse, ifp);
+    ELTN_Parser_set_include_comments(parse, true);
+
+    readresult = ELTN_Parser_read_file(parse, ifp);
 
     if (readresult < 0) {
         result = errno;
-        printf("%s: ELTN_Parser_read_file() failed: errno = %d; exiting.\n",
+        fprintf(stderr, "%s: ELTN_Parser_read_file() failed: errno = %d; exiting.\n",
                 argv[0], result);
         goto finally;
     }
@@ -78,12 +86,101 @@ int main(int argc, char** argv) {
     emit = ELTN_Emitter_new();
     if (emit == NULL) {
         result = errno;
-        printf("%s: ELTN_Emitter_new() failed: errno = %d; exiting.\n",
+        fprintf(stderr, "%s: ELTN_Emitter_new() failed: errno = %d; exiting.\n",
                 argv[0], result);
         goto finally;
     }
 
-    /* TODO: echo ELTN from parser to emitter */
+    /*
+     * Echo events from the parse to the emitter
+     */
+    while (ELTN_Parser_has_next(parse)) {
+        ELTN_Event event;
+        char* string = NULL;
+        size_t strlen = 0;
+        const char* evstr;
+        const char* errstr;
+        unsigned int errline, errcol;
+
+        ELTN_Parser_next(parse);
+        event = ELTN_Parser_event(parse);
+        evstr = ELTN_Event_name(event);
+
+        ELTN_Parser_string(parse, &string, &strlen);
+
+        switch (event) {
+        case ELTN_ERROR:
+            errstr = ELTN_Error_name(ELTN_Parser_error_code(parse));
+            errline = ELTN_Parser_error_line(parse);
+            errcol = ELTN_Parser_error_column(parse);
+            fprintf(stderr, "%s %s (%u:%u) <<%*s>>; ABORTING ELTN Emit phase\n",
+                   evstr, errstr, errline, errcol, (int)strlen, string);
+            free(string);
+            goto finally;
+        case ELTN_STREAM_START:
+        case ELTN_STREAM_END:
+            /* do nothing */
+            break;
+        case ELTN_COMMENT:
+            ELTN_Emitter_comment(emit, string, strlen);
+            break;
+        case ELTN_DEF_NAME:
+            ELTN_Emitter_def_name(emit, string, strlen);
+            break;
+        case ELTN_KEY_STRING:
+            ELTN_Emitter_key_string(emit, string, strlen);
+            break;
+        case ELTN_KEY_NUMBER:
+            ELTN_Emitter_key_number(emit, ELTN_Parser_number(parse));
+            break;
+        case ELTN_KEY_INTEGER:
+            ELTN_Emitter_key_integer(emit, ELTN_Parser_integer(parse));
+            break;
+        case ELTN_VALUE_STRING:
+            ELTN_Emitter_value_string(emit, string, strlen);
+            break;
+        case ELTN_VALUE_NUMBER:
+            ELTN_Emitter_value_number(emit, ELTN_Parser_number(parse));
+            break;
+        case ELTN_VALUE_INTEGER:
+            ELTN_Emitter_value_integer(emit, ELTN_Parser_integer(parse));
+            break;
+        case ELTN_VALUE_TRUE:
+            ELTN_Emitter_value_boolean(emit, true);
+            break;
+        case ELTN_VALUE_FALSE:
+            ELTN_Emitter_value_boolean(emit, false);
+            break;
+        case ELTN_VALUE_NIL:
+            ELTN_Emitter_value_nil(emit);
+            break;
+        case ELTN_TABLE_START:
+            ELTN_Emitter_table_start(emit);
+            break;
+        case ELTN_TABLE_END:
+            ELTN_Emitter_table_end(emit);
+            break;
+        default:
+            fprintf(stderr, "UNKNOWN EVENT: %s <<%*s>>; ABORTING Emit phase\n",
+                    evstr, (int)strlen, string);
+            free(string);
+            goto finally;
+        }
+        free(string);
+
+        if (ELTN_Emitter_error_code(emit) != ELTN_OK) {
+            char* pathstr = NULL;
+            size_t pathlen = 0;
+
+            errstr = ELTN_Error_name(ELTN_Emitter_error_code(emit));
+            ELTN_Emitter_error_path(emit, &pathstr, &pathlen);
+
+            fprintf(stderr, "%s %s (%*s) <<%*s>>; ABORTING ELTN Emit phase\n",
+                    evstr, errstr, (int)pathlen, pathstr, (int)strlen, string);
+            free(pathstr);
+            goto finally;
+        }
+    }
 
     /*
      * Emit ELTN
@@ -91,28 +188,37 @@ int main(int argc, char** argv) {
     ofp = fopen(outfilename, "w");
     if (ofp == NULL) {
         result = errno;
-        printf("%s: fopen(\"%s\", \"w\") failed: errno = %d; exiting.\n",
+        fprintf(stderr, "%s: fopen(\"%s\", \"w\") failed: errno = %d; exiting.\n",
                 argv[0], outfilename, result);
         goto finally;
     }
 
-    ssize_t writeresult = ELTN_Emitter_write_file(emit, ofp);
+    writeresult = ELTN_Emitter_write_file(emit, ofp);
 
     if (writeresult < 0) {
         result = errno;
-        printf("%s: ELTN_Emitter_write_file() failed: errno = %d; exiting.\n",
+        fprintf(stderr, "%s: ELTN_Emitter_write_file() failed: errno = %d; exiting.\n",
                 argv[0], result);
         goto finally;
     }
+
+    fflush(ofp);
 
 finally:
     /*
      * Clean up
      */
-    fclose(ifp);
-    fclose(ofp);
-    ELTN_Emitter_free(parse);
-    ELTN_Emitter_free(emit);
-
+    if (ifp != NULL) {
+        fclose(ifp);
+    }
+    if (ofp != NULL) {
+        fclose(ofp);
+    }
+    if (parse != NULL) {
+        ELTN_Parser_free(parse);
+    }
+    if (emit != NULL) {
+        ELTN_Emitter_free(emit);
+    }
     return result;
 }

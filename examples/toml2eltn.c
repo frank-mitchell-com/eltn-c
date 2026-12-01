@@ -36,6 +36,8 @@ int main(int argc, char** argv) {
     char* infilename = NULL;
     char* outfilename = NULL;
     FILE* infile = NULL;
+    FILE* outfile = NULL;
+    ssize_t writeresult = 0;
 
     /*
      * Parse args
@@ -46,10 +48,10 @@ int main(int argc, char** argv) {
     /*
      * Read in TOML
      */
-    FILE* infile = fopen(infilename, "r");
+    infile = fopen(infilename, "r");
     if (infile == NULL) {
         result = errno;
-        printf("%s: fopen(): errno = %d; exiting.\n", argv[0], result);
+        fprintf(stderr, "%s: fopen(): errno = %d; exiting.\n", argv[0], result);
         goto finally;
     }
 
@@ -59,8 +61,8 @@ int main(int argc, char** argv) {
 
     /* TODO: check for TOML errors */
 
-    fclose(outfile);
-    outfile = NULL;
+    fclose(infile);
+    infile = NULL;
 
     /*
      * Create ELTN equivalent
@@ -68,7 +70,7 @@ int main(int argc, char** argv) {
     eltn = ELTN_Emitter_new();
     if (eltn == NULL) {
         result = errno;
-        printf("%s: ELTN_Emitter_new() failed: errno = %d; exiting.\n",
+        fprintf(stderr, "%s: ELTN_Emitter_new() failed: errno = %d; exiting.\n",
                 argv[0], result);
         goto finally;
     }
@@ -78,14 +80,23 @@ int main(int argc, char** argv) {
     /*
      * Emit ELTN
      */
-    ssize_t writeresult = ELTN_Emitter_write_file(eltn, outfilename);
+    outfile = fopen(outfilename, "w");
+    if (outfile == NULL) {
+        result = errno;
+        fprintf(stderr, "%s: fopen(): errno = %d; exiting.\n", argv[0], result);
+        goto finally;
+    }
+
+    writeresult = ELTN_Emitter_write_file(eltn, outfile);
 
     if (writeresult < 0) {
         result = errno;
-        printf("%s: ELTN_Emitter_write_file() failed: errno = %d; exiting.\n",
+        fprintf(stderr, "%s: ELTN_Emitter_write_file() failed: errno = %d; exiting.\n",
                 argv[0], result);
         goto finally;
     }
+
+    fflush(outfile);
 
     /* TODO */
 
@@ -93,9 +104,15 @@ int main(int argc, char** argv) {
      * Clean up
      */
 finally:
-    fclose(infile);
-    fclose(outfile);
-    ELTN_Emitter_free(eltn);
+    if (infile != NULL) {
+        fclose(infile);
+    }
+    if (outfile != NULL) { 
+        fclose(outfile);
+    }
+    if (eltn != NULL) {
+        ELTN_Emitter_free(eltn);
+    }
     toml_free(toml);
 
     return result;

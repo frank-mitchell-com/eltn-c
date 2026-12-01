@@ -49,7 +49,7 @@ int main(int argc, char** argv) {
     fp = fopen(filename, "r");
     if (fp == NULL) {
         result = errno;
-        printf("%s: cannot open \"%s\" for reading; exiting.\n",
+        printf("%s: cannot open \"%s\" for reading (errno %d); exiting.\n",
                 argv[0], filename, (int)result);
         goto finally;
     }
@@ -95,19 +95,20 @@ int main(int argc, char** argv) {
             errline = ELTN_Parser_error_line(parser);
             errcol = ELTN_Parser_error_column(parser);
             printf("%s %s (%u:%u) <<%*s>>\n", evstr, errstr, errline, errcol,
-                   strlen, string);
+                   (int)strlen, string);
+            break;
         case ELTN_STREAM_START:
         case ELTN_STREAM_END:
-            printf("&s\n", evstr);
+            printf("%s\n", evstr);
             break;
         case ELTN_TABLE_START:
-            printf("&s {\n", evstr);
+            printf("%s {\n", evstr);
             break;
         case ELTN_TABLE_END:
-            printf("&s }\n", evstr);
+            printf("%s }\n", evstr);
             break;
         default:
-            printf("&s <<%*s>>\n", evstr, strlen, string);
+            printf("%s <<%*s>>\n", evstr, (int)strlen, string);
             break;
         }
         free(string);
@@ -117,8 +118,12 @@ finally:
     /*
      * Clean up
      */
-    fclose(fp);
-    ELTN_Parser_free(parser);
+    if (parser != NULL) {
+        ELTN_Parser_free(parser);
+    }
+    if (fp != NULL) {
+        fclose(fp);
+    }
 
     return result;
 }
