@@ -72,8 +72,10 @@ caller has not violated any constraints.  They can then write the document
 as a string (`ELTN_Emitter_write_string()`), file (`ELTN_Emitter_write_file()`),
 or any other method somebody can code (`ELTN_Emitter_write()`).
 
-- A [sample program](examples/eltn2eltn.c) translates ELTN to ELTN for
-  demonstration purposes.
+A [sample program](examples/eltn2eltn.c) translates ELTN to ELTN for
+demonstration purposes.
+
+Two other demo programs are under development:
 
 - [A more useful program](examples/json2eltn.c) parses a JSON document
   using an included [JSON parser](https://github.com/DaveGamble/cJSON)
