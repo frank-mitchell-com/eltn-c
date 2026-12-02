@@ -144,6 +144,6 @@ void ELTN_copy_string(ELTN_Pool* h, char8_t** strptr, size_t* lenptr,
 
 void ELTN_copy_c_string(ELTN_Pool* h, char** strptr, size_t* lenptr,
                         const char8_t* srcstr, size_t srclen) {
-    ELTN_copy_string(NULL, (char8_t **) strptr, lenptr,
+    ELTN_copy_string(h, (char8_t **) strptr, lenptr,
                      srcstr, srclen);
 }
