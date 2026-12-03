@@ -26,6 +26,11 @@
 #include "tomlc17.h"
 #include "eltn.h"
 
+
+static void walk_parse_tree(toml_datum_t* topptr, ELTN_Emitter* eltn) {
+    /* TODO: Walk the json tree, issuing ELTN events as we go */
+}
+
 /*
  * Main function.
  */
@@ -42,6 +47,14 @@ int main(int argc, char** argv) {
     /*
      * Parse args
      */
+    if (argc != 3) {
+        fprintf(stderr, "USAGE: %s JSONINPUT ELTNOUTPUT\n", argv[0]);
+        result = -1;
+        goto finally;
+    }
+
+    infilename = argv[1];
+    outfilename = argv[2];
 
     /* TODO */
 
@@ -57,12 +70,15 @@ int main(int argc, char** argv) {
 
     toml = toml_parse_file(infile);
 
-    /* TODO: check for file errors */
-
-    /* TODO: check for TOML errors */
-
     fclose(infile);
     infile = NULL;
+
+    /* check for TOML errors */
+    if (!toml.ok) {
+        fprintf(stderr, "%s: TOML Error: \"%s\"; exiting.\n",
+                argv[0], toml.errmsg);
+        goto finally;
+    }
 
     /*
      * Create ELTN equivalent
@@ -75,7 +91,8 @@ int main(int argc, char** argv) {
         goto finally;
     }
 
-    /* TODO: recurse TOML structure */
+    /* recurse TOML structure */
+    walk_parse_tree(&(toml.toptab), eltn);
 
     /*
      * Emit ELTN
@@ -96,10 +113,6 @@ int main(int argc, char** argv) {
         goto finally;
     }
 
-    fflush(outfile);
-
-    /* TODO */
-
     /*
      * Clean up
      */
@@ -107,7 +120,8 @@ finally:
     if (infile != NULL) {
         fclose(infile);
     }
-    if (outfile != NULL) { 
+    if (outfile != NULL) {
+        fflush(outfile);
         fclose(outfile);
     }
     if (eltn != NULL) {
