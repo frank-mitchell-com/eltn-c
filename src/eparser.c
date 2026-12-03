@@ -225,7 +225,7 @@ ELTN_API void ELTN_Parser_string(ELTN_Parser* self, char** strptr,
                        self->string, self->string_len);
 }
 
-ELTN_API void ELTN_Parser_free_value(ELTN_Parser* self, char* str) {
+ELTN_API void ELTN_Parser_free_string(ELTN_Parser* self, char* str) {
     ELTN_free(self->pool, str);
 }
 

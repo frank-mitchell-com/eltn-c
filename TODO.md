@@ -207,10 +207,12 @@ Post-Launch
   - All internal code allocates objects (e.g. strings) from their assigned pool,
     and frees them the same way.
   - All C strings released to the caller are assumed to be cleaned up by
-    the caller using `free()`.
-  - If using string objects, define a "common" pool for all ELTN_Strings and
-    clean them up using a common API, so that developers don't have to remember
-    which ELTN_Strings came from which pool.
+    the caller using `ELTN_Parser_free_string()` or `ELTN_Emitter_free_string()`
+    using the object from which it was allocated.  (This obviates the need
+    to remember which string came from which pool: the issuing object cleans
+    them up.)
+  - If using `ELTN_String`, the string has a link back to the pool that created
+    it.
 
 ### Multithreading
 

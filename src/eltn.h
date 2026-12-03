@@ -118,8 +118,8 @@ typedef void* (*ELTN_Alloc)(void* state, void* ptr, size_t size);
  * A callback the {@link ELTN_Parser} uses to read an ELTN document.
  *
  * @param state (in) a reference used to read data, such as a file pointer
- * @param strptr (out) a pointer to the string read, as memory to be `free()`d,
- *               or NULL if at end of the document.
+ * @param strptr (out) a pointer to the string read, as memory from the given
+ *               pool to be freed, or NULL if at end of the document.
  * @param nreadptr (out) a pointer to the number of bytes read,
  *                 or to 0 at the end of the document.
  *
@@ -366,7 +366,7 @@ ELTN_API bool ELTN_Parser_current_key_is_number(ELTN_Parser * parser);
  * In all cases the text comes directly from the parsed document, save
  * for normalizing newlines to the single character "\n".
  * Upon `ELTN_ERROR` this is the text that provoked the error.
- * The copy may be freed by `ELTN_Parser_free_value()`.
+ * The copy may be freed by `ELTN_Parser_free_string()`.
  *
  * @param parser the parser.
  * @param strptr a pointer to receive a copy of the text.
@@ -384,7 +384,7 @@ ELTN_API void ELTN_Parser_text(ELTN_Parser * parser, char** strptr,
  * `ELTN_TABLE_END` this value may be blank or uninformative.
  * In all other cases it is the string value of the number, integer, boolean,
  * or nil of the current definition, key or value.
- * The copy may be freed by `ELNT_Parser_free_value()`.
+ * The copy may be freed by `ELNT_Parser_free_string()`.
  *
  * @param parser the parser.
  * @param strptr a pointer to receive a copy of the string.
@@ -403,7 +403,7 @@ ELTN_API void ELTN_Parser_string(ELTN_Parser * parser, char** strptr,
  * @see ELTN_Parser_text()
  * @see ELTN_Parser_string()
  */
-ELTN_API void ELTN_Parser_free_value(ELTN_Parser * parser, char* value);
+ELTN_API void ELTN_Parser_free_string(ELTN_Parser * parser, char* value);
 
 /**
  * Returns the numeric value associated with the current event.

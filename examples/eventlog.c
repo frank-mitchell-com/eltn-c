@@ -111,7 +111,7 @@ int main(int argc, char** argv) {
             printf("%s <<%*s>>\n", evstr, (int)strlen, string);
             break;
         }
-        free(string);
+        ELTN_Parser_free_string(parser, string);
     }
 
 finally:

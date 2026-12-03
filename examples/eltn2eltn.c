@@ -115,7 +115,7 @@ int main(int argc, char** argv) {
             errcol = ELTN_Parser_error_column(parse);
             fprintf(stderr, "%s %s (%u:%u) <<%*s>>; ABORTING ELTN Emit phase\n",
                    evstr, errstr, errline, errcol, (int)strlen, string);
-            free(string);
+            ELTN_Parser_free_string(parse, string);
             goto finally;
         case ELTN_STREAM_START:
         case ELTN_STREAM_END:
@@ -163,10 +163,10 @@ int main(int argc, char** argv) {
         default:
             fprintf(stderr, "UNKNOWN EVENT: %s <<%*s>>; ABORTING Emit phase\n",
                     evstr, (int)strlen, string);
-            free(string);
+            ELTN_Parser_free_string(parse, string);
             goto finally;
         }
-        free(string);
+        ELTN_Parser_free_string(parse, string);
 
         if (ELTN_Emitter_error_code(emit) != ELTN_OK) {
             char* pathstr = NULL;
@@ -177,7 +177,7 @@ int main(int argc, char** argv) {
 
             fprintf(stderr, "%s %s (%*s) <<%*s>>; ABORTING ELTN Emit phase\n",
                     evstr, errstr, (int)pathlen, pathstr, (int)strlen, string);
-            free(pathstr);
+            ELTN_Emitter_free_string(emit, pathstr);
             goto finally;
         }
     }

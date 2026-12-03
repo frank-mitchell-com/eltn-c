@@ -43,7 +43,7 @@ void assert_string_equal(ELTN_Parser* parser, const char* expected) {
     lequal((int)strlen(expected), (int)len);
     if (str != NULL) {
         lsequal(expected, str);
-        ELTN_Parser_free_value(parser, str);
+        ELTN_Parser_free_string(parser, str);
     }
 }
 
@@ -57,7 +57,7 @@ void assert_text_equal(ELTN_Parser* parser, const char* expected) {
     lequal((int)strlen(expected), (int)len);
     if (str != NULL) {
         lsequal(expected, str);
-        ELTN_Parser_free_value(parser, str);
+        ELTN_Parser_free_string(parser, str);
     }
 }
 
@@ -73,7 +73,7 @@ void assert_current_key_equal(ELTN_Parser* parser, bool isnumber,
     lequal((int)strlen(expected), (int)len);
     if (str != NULL) {
         lsequal(expected, str);
-        ELTN_Parser_free_value(parser, str);
+        ELTN_Parser_free_string(parser, str);
     }
 }
 

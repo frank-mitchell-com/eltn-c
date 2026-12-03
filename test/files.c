@@ -90,7 +90,7 @@ void file_read_eltn(void) {
     ELTN_Parser_string(parser, &value, &vallen);
     lsequal("hello", value);
     lequal(5, (int)vallen);
-    ELTN_Parser_free_value(parser, value);
+    ELTN_Parser_free_string(parser, value);
     lok(ELTN_Parser_has_next(parser));
 
     ELTN_Parser_next(parser);
@@ -98,7 +98,7 @@ void file_read_eltn(void) {
     ELTN_Parser_string(parser, &value, &vallen);
     lsequal("world", value);
     lequal(5, (int)vallen);
-    ELTN_Parser_free_value(parser, value);
+    ELTN_Parser_free_string(parser, value);
     lok(ELTN_Parser_has_next(parser));
 
     ELTN_Parser_next(parser);
