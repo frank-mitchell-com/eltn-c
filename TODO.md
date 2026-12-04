@@ -1,6 +1,28 @@
 TODO
 ====
 
+PRIORITIES
+----------
+
+## 0.1.0
+
+1. Testing on Windows (11), esp. linking to DLL.
+1. Error handling throughout the Buffer/Lexer/Parser (and Emitter)
+1. *Graceful* behavior when Out Of Memory.
+
+## 0.2.0
+
+1. Structure for integration ("system") tests
+   - directories + gold files w/ eventlog output?
+1. Emitter should flag illegal events.
+1. Comments as Parser Events
+   - Comments *during* any point in a key event: "[" value "]" "="
+1. TCC still a problem:
+   1. drop support for TCC
+   1. derive unicode test strings through hand-coding
+   1. make all code backwards compatible (C99? C89?)
+
+
 Coding
 ------
 
@@ -102,11 +124,6 @@ Packaging
 - Verify that SHLIB *works*
 - Verify that DLL *works*
   - Replicate how Lua, cJSON, and tomlc17 do it.
-- Write and *test* sample code for emitter and parser, as described in README.
-  - eventlog.c
-  - eltn2eltn.c
-  - json2eltn.c + cJSON code (compile with Makefile?)
-  - toml2eltn.c + toml17 code (compile with Makefile?)
 
 
 Launch
@@ -190,6 +207,7 @@ Post-Launch
 - Adapt source and tests for a pre-2011 compiler, e.g. `tcc` or GCC '99.
   - Biggest obstacle is the lack of unicode strings for testing purposes.
     Maybe do conversions by hand in code?
+  - C99 lacks a boolean type; roll our own or just use ints?
 
 - Maybe smush whole thing into one file like the other guys?
 
