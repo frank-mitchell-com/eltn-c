@@ -22,8 +22,8 @@
 
 #include <stdlib.h>
 #include <stdio.h>
-#include <errno.h>
 #include <string.h>
+#include <errno.h>
 #include "cJSON.h"
 #include "eltn.h"
 
@@ -31,7 +31,38 @@
 
 
 static void walk_parse_tree(cJSON* json, ELTN_Emitter* eltn) {
-    /* TODO: Walk the json tree, issuing ELTN events as we go */
+    for (cJSON* element = json; element != NULL; element = element->next) {
+        if (element->string != NULL) {
+            char* keyval = element->string;
+            size_t keylen = strlen(element->string);
+
+            ELTN_Emitter_key_string(eltn, keyval, keylen);
+        }
+
+        if (cJSON_IsArray(element) || cJSON_IsObject(element)) {
+            ELTN_Emitter_table_start(eltn);
+
+            walk_parse_tree(element->child, eltn);
+
+            ELTN_Emitter_table_end(eltn);
+        } else if (cJSON_IsNumber(element)) {
+            ELTN_Emitter_value_number(eltn, cJSON_GetNumberValue(element));
+        } else if (cJSON_IsString(element)) {
+            char* valstr = cJSON_GetStringValue(element);
+            size_t vallen = strlen(valstr);
+
+            ELTN_Emitter_value_string(eltn, valstr, vallen);
+        } else if (cJSON_IsTrue(element)) {
+            ELTN_Emitter_value_boolean(eltn, true);
+        } else if (cJSON_IsFalse(element)) {
+            ELTN_Emitter_value_boolean(eltn, false);
+        } else if (cJSON_IsNull(element)) {
+            ELTN_Emitter_value_nil(eltn);
+        } else {
+            fprintf(stderr, "Cannot translate element of type %d; skipping.",
+                    element->type);
+        }
+    }
 }
 
 static void read_file(FILE* infile, char** bufptr, size_t* lenptr) {
