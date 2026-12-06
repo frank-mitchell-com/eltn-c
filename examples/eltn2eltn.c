@@ -167,6 +167,8 @@ int main(int argc, char** argv) {
             goto finally;
         }
         ELTN_Parser_free_string(parse, string);
+        string = NULL;
+        strlen = 0;
 
         if (ELTN_Emitter_error_code(emit) != ELTN_OK) {
             char* pathstr = NULL;
@@ -175,8 +177,8 @@ int main(int argc, char** argv) {
             errstr = ELTN_Error_name(ELTN_Emitter_error_code(emit));
             ELTN_Emitter_error_path(emit, &pathstr, &pathlen);
 
-            fprintf(stderr, "%s %s (%*s) <<%*s>>; ABORTING ELTN Emit phase\n",
-                    evstr, errstr, (int)pathlen, pathstr, (int)strlen, string);
+            fprintf(stderr, "%s %s (%*s); ABORTING ELTN Emit phase\n",
+                    evstr, errstr, (int)pathlen, pathstr);
             ELTN_Emitter_free_string(emit, pathstr);
             goto finally;
         }
