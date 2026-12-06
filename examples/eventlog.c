@@ -50,7 +50,7 @@ int main(int argc, char** argv) {
     if (fp == NULL) {
         result = errno;
         printf("%s: cannot open \"%s\" for reading (errno %d); exiting.\n",
-                argv[0], filename, (int)result);
+               argv[0], filename, (int)result);
         goto finally;
     }
 
@@ -114,7 +114,7 @@ int main(int argc, char** argv) {
         ELTN_Parser_free_string(parser, string);
     }
 
-finally:
+  finally:
     /*
      * Clean up
      */

@@ -50,8 +50,7 @@ static void format_date_time(toml_datum_t* topptr, ELTN_Emitter* eltn) {
                          (int)topptr->u.ts.day,
                          (int)topptr->u.ts.hour,
                          (int)topptr->u.ts.minute,
-                         (int)topptr->u.ts.second,
-                         (int)topptr->u.ts.usec);
+                         (int)topptr->u.ts.second, (int)topptr->u.ts.usec);
         break;
     case TOML_DATETIMETZ:
         buflen = sprintf(tmpbuf, "%04d-%02d-%02dT%02d:%02d:%02d.%06d%+03d:%02d",
@@ -62,11 +61,12 @@ static void format_date_time(toml_datum_t* topptr, ELTN_Emitter* eltn) {
                          (int)topptr->u.ts.minute,
                          (int)topptr->u.ts.second,
                          (int)topptr->u.ts.usec,
-                         (int)topptr->u.ts.tz / 60,
-                         (int)topptr->u.ts.tz % 60);
+                         (int)topptr->u.ts.tz / 60, (int)topptr->u.ts.tz % 60);
         break;
     default:
-        /* Shouldn't reach here */
+        /*
+           Shouldn't reach here 
+         */
         break;
     }
     ELTN_Emitter_value_string(eltn, tmpbuf, buflen);
@@ -74,55 +74,56 @@ static void format_date_time(toml_datum_t* topptr, ELTN_Emitter* eltn) {
 
 static void walk_parse_tree(toml_datum_t* topptr, ELTN_Emitter* eltn) {
     switch (topptr->type) {
-        case TOML_STRING:
-            if (topptr->u.str.len > 0) {
-                ELTN_Emitter_value_string(eltn, topptr->u.str.ptr,
-                                          (size_t)topptr->u.str.len);
-            } else {
-                size_t len = strlen(topptr->u.s);
+    case TOML_STRING:
+        if (topptr->u.str.len > 0) {
+            ELTN_Emitter_value_string(eltn, topptr->u.str.ptr,
+                                      (size_t)topptr->u.str.len);
+        } else {
+            size_t len = strlen(topptr->u.s);
 
-                ELTN_Emitter_value_string(eltn, topptr->u.str.ptr, len);
-            }
-            break;
-        case TOML_INT64:
-            ELTN_Emitter_value_integer(eltn, (long int)topptr->u.int64);
-            break;
-        case TOML_FP64:
-            ELTN_Emitter_value_number(eltn, (long int)topptr->u.fp64);
-            break;
-        case TOML_BOOLEAN:
-            ELTN_Emitter_value_boolean(eltn, topptr->u.boolean);
-            break;
-        case TOML_DATE:
-        case TOML_TIME:
-        case TOML_DATETIME:
-        case TOML_DATETIMETZ:
-            format_date_time(topptr, eltn);
-            break;
-        case TOML_ARRAY:
-            ELTN_Emitter_table_start(eltn);
-            for (int32_t i = 0; i < topptr->u.arr.size; i++) {
-                toml_datum_t* value = &(topptr->u.arr.elem[i]);
-                walk_parse_tree(value, eltn);
-            }
-            ELTN_Emitter_table_end(eltn);
-            break;
-        case TOML_TABLE:
-            ELTN_Emitter_table_start(eltn);
-            for (int32_t i = 0; i < topptr->u.tab.size; i++) {
-                const char* key = topptr->u.tab.key[i];
-                int keylen = topptr->u.tab.len[i];
-                toml_datum_t* value = &(topptr->u.tab.value[i]);
+            ELTN_Emitter_value_string(eltn, topptr->u.str.ptr, len);
+        }
+        break;
+    case TOML_INT64:
+        ELTN_Emitter_value_integer(eltn, (long int)topptr->u.int64);
+        break;
+    case TOML_FP64:
+        ELTN_Emitter_value_number(eltn, (long int)topptr->u.fp64);
+        break;
+    case TOML_BOOLEAN:
+        ELTN_Emitter_value_boolean(eltn, topptr->u.boolean);
+        break;
+    case TOML_DATE:
+    case TOML_TIME:
+    case TOML_DATETIME:
+    case TOML_DATETIMETZ:
+        format_date_time(topptr, eltn);
+        break;
+    case TOML_ARRAY:
+        ELTN_Emitter_table_start(eltn);
+        for (int32_t i = 0; i < topptr->u.arr.size; i++) {
+            toml_datum_t* value = &(topptr->u.arr.elem[i]);
 
-                ELTN_Emitter_key_string(eltn, key, keylen);
-                walk_parse_tree(value, eltn);
-            }
-            ELTN_Emitter_table_end(eltn);
-            break;
-        default:
-            fprintf(stderr, "Can't interpret value type %d; skipping.",
-                    topptr->type);
-            break;
+            walk_parse_tree(value, eltn);
+        }
+        ELTN_Emitter_table_end(eltn);
+        break;
+    case TOML_TABLE:
+        ELTN_Emitter_table_start(eltn);
+        for (int32_t i = 0; i < topptr->u.tab.size; i++) {
+            const char* key = topptr->u.tab.key[i];
+            int keylen = topptr->u.tab.len[i];
+            toml_datum_t* value = &(topptr->u.tab.value[i]);
+
+            ELTN_Emitter_key_string(eltn, key, keylen);
+            walk_parse_tree(value, eltn);
+        }
+        ELTN_Emitter_table_end(eltn);
+        break;
+    default:
+        fprintf(stderr, "Can't interpret value type %d; skipping.",
+                topptr->type);
+        break;
     }
 }
 
@@ -151,7 +152,9 @@ int main(int argc, char** argv) {
     infilename = argv[1];
     outfilename = argv[2];
 
-    /* TODO */
+    /*
+       TODO 
+     */
 
     /*
      * Read in TOML
@@ -168,7 +171,9 @@ int main(int argc, char** argv) {
     fclose(infile);
     infile = NULL;
 
-    /* check for TOML errors */
+    /*
+       check for TOML errors 
+     */
     if (!toml.ok) {
         fprintf(stderr, "%s: TOML Error: \"%s\"; exiting.\n",
                 argv[0], toml.errmsg);
@@ -186,7 +191,9 @@ int main(int argc, char** argv) {
         goto finally;
     }
 
-    /* recurse TOML structure */
+    /*
+       recurse TOML structure 
+     */
     walk_parse_tree(&(toml.toptab), eltn);
 
     /*
@@ -203,7 +210,8 @@ int main(int argc, char** argv) {
 
     if (writeresult < 0) {
         result = errno;
-        fprintf(stderr, "%s: ELTN_Emitter_write_file() failed: errno = %d; exiting.\n",
+        fprintf(stderr,
+                "%s: ELTN_Emitter_write_file() failed: errno = %d; exiting.\n",
                 argv[0], result);
         goto finally;
     }
@@ -211,7 +219,7 @@ int main(int argc, char** argv) {
     /*
      * Clean up
      */
-finally:
+  finally:
     if (infile != NULL) {
         fclose(infile);
     }

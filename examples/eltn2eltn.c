@@ -56,7 +56,8 @@ int main(int argc, char** argv) {
     ifp = fopen(infilename, "r");
     if (ifp == NULL) {
         result = errno;
-        fprintf(stderr, "%s: fopen(\"%s\", \"r\") failed: errno = %d; exiting.\n",
+        fprintf(stderr,
+                "%s: fopen(\"%s\", \"r\") failed: errno = %d; exiting.\n",
                 argv[0], infilename, result);
         goto finally;
     }
@@ -65,7 +66,7 @@ int main(int argc, char** argv) {
     if (parse == NULL) {
         result = errno;
         printf("%s: ELTN_Parser_new() failed: errno = %d; exiting.\n",
-                argv[0], result);
+               argv[0], result);
         goto finally;
     }
 
@@ -75,7 +76,8 @@ int main(int argc, char** argv) {
 
     if (readresult < 0) {
         result = errno;
-        fprintf(stderr, "%s: ELTN_Parser_read_file() failed: errno = %d; exiting.\n",
+        fprintf(stderr,
+                "%s: ELTN_Parser_read_file() failed: errno = %d; exiting.\n",
                 argv[0], result);
         goto finally;
     }
@@ -114,12 +116,14 @@ int main(int argc, char** argv) {
             errline = ELTN_Parser_error_line(parse);
             errcol = ELTN_Parser_error_column(parse);
             fprintf(stderr, "%s %s (%u:%u) <<%*s>>; ABORTING ELTN Emit phase\n",
-                   evstr, errstr, errline, errcol, (int)strlen, string);
+                    evstr, errstr, errline, errcol, (int)strlen, string);
             ELTN_Parser_free_string(parse, string);
             goto finally;
         case ELTN_STREAM_START:
         case ELTN_STREAM_END:
-            /* do nothing */
+            /*
+               do nothing 
+             */
             break;
         case ELTN_COMMENT:
             ELTN_Emitter_comment(emit, string, strlen);
@@ -190,7 +194,8 @@ int main(int argc, char** argv) {
     ofp = fopen(outfilename, "w");
     if (ofp == NULL) {
         result = errno;
-        fprintf(stderr, "%s: fopen(\"%s\", \"w\") failed: errno = %d; exiting.\n",
+        fprintf(stderr,
+                "%s: fopen(\"%s\", \"w\") failed: errno = %d; exiting.\n",
                 argv[0], outfilename, result);
         goto finally;
     }
@@ -199,14 +204,15 @@ int main(int argc, char** argv) {
 
     if (writeresult < 0) {
         result = errno;
-        fprintf(stderr, "%s: ELTN_Emitter_write_file() failed: errno = %d; exiting.\n",
+        fprintf(stderr,
+                "%s: ELTN_Emitter_write_file() failed: errno = %d; exiting.\n",
                 argv[0], result);
         goto finally;
     }
 
     fflush(ofp);
 
-finally:
+  finally:
     /*
      * Clean up
      */

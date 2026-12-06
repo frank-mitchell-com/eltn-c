@@ -31,7 +31,7 @@
 
 
 static void walk_parse_tree(cJSON* json, ELTN_Emitter* eltn) {
-    for (cJSON* element = json; element != NULL; element = element->next) {
+    for (cJSON * element = json; element != NULL; element = element->next) {
         if (element->string != NULL) {
             char* keyval = element->string;
             size_t keylen = strlen(element->string);
@@ -68,7 +68,7 @@ static void walk_parse_tree(cJSON* json, ELTN_Emitter* eltn) {
 static void read_file(FILE* infile, char** bufptr, size_t* lenptr) {
     size_t total_read = 0;
     size_t total_buffer = INIT_BUFFER_SIZE;
-    char* outbuffer = (char*)malloc(total_buffer);
+    char* outbuffer = (char *)malloc(total_buffer);
     char* nextchar = outbuffer;
 
     while (!feof(infile) && !ferror(infile)) {
@@ -131,8 +131,7 @@ int main(int argc, char** argv) {
     read_file(infile, &inbuffer, &inlength);
     if (inbuffer == NULL) {
         result = errno;
-        fprintf(stderr, "%s: cannot read %s; exiting.\n",
-                argv[0], infilename);
+        fprintf(stderr, "%s: cannot read %s; exiting.\n", argv[0], infilename);
         goto finally;
     }
 
@@ -179,7 +178,7 @@ int main(int argc, char** argv) {
         goto finally;
     }
 
-finally:
+  finally:
     /*
      * Clean up
      */
