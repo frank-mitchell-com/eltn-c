@@ -588,7 +588,11 @@ void lexer_numbers_bad() {
 /*
  * Main function: runs all the tests
  */
-int main() {
+int main(int argc, char** argv) {
+    if (argc == 2 && strcmp(argv[1], "-debug") == 0) {
+        set_debug(true);
+    }
+
     lrun("test_lexer_semicolon", lexer_semicolon);
     lrun("test_lexer_equals", lexer_equals);
     lrun("test_lexer_comma", lexer_comma);

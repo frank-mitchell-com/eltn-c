@@ -684,6 +684,8 @@ static int Length_Writer(void* state, const char* text, size_t size,
                          size_t* nwriteptr) {
     Length_Buffer* buffer = (Length_Buffer *) state;
 
+    (void) text;
+
     buffer->length += size;
     (*nwriteptr) = size;
     return 0;
