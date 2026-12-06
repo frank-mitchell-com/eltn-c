@@ -28,7 +28,7 @@ SHLIB_ALIAS=$(LIBDIR)/lib$(LIBNAME).so
 SONAME=lib$(LIBNAME).so.$(LIBVERSION)
 DLL=$(LIBDIR)/$(LIBNAME)$(DLLVERSION).dll
 
-CFLAGS=-g -Wall -Wextra -fPIC -std=c11
+CFLAGS=-g -Wall -Wextra -fPIC -std=c17
 IFLAGS= -I $(SRCDIR) -I $(TESTDIR)
 LFLAGS=-L$(LIBDIR) -l$(LIBNAME)-$(LIBVERSION) -lm
 
