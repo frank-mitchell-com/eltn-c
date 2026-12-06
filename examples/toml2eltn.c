@@ -65,7 +65,7 @@ static void format_date_time(toml_datum_t* topptr, ELTN_Emitter* eltn) {
         break;
     default:
         /*
-           Shouldn't reach here 
+           Shouldn't reach here
          */
         break;
     }
@@ -153,10 +153,6 @@ int main(int argc, char** argv) {
     outfilename = argv[2];
 
     /*
-       TODO 
-     */
-
-    /*
      * Read in TOML
      */
     infile = fopen(infilename, "r");
@@ -172,7 +168,7 @@ int main(int argc, char** argv) {
     infile = NULL;
 
     /*
-       check for TOML errors 
+     * check for TOML errors
      */
     if (!toml.ok) {
         fprintf(stderr, "%s: TOML Error: \"%s\"; exiting.\n",
@@ -192,7 +188,7 @@ int main(int argc, char** argv) {
     }
 
     /*
-       recurse TOML structure 
+     * recurse TOML structure
      */
     walk_parse_tree(&(toml.toptab), eltn);
 
