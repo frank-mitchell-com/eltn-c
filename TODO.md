@@ -20,6 +20,8 @@ Coding
 - Emitter error detection
   - Unique codes for all syntax errors
   - Pass on I/O errors when writing a file
+  - Flag illegal combinations of events
+    - e.g. mixing Definition Tables and explicit top-level tables
 
 
 Testing
@@ -79,30 +81,26 @@ Testing
 
 ### Other Concerns
 
-- Test `ELTN_Pool` and  `ELTN_alloc`
+- Test `ELTN_Pool` and `ELTN_alloc`
   - reference counting
   - allocation of memory
   - strings!
 
-- System tests in `eltn-test`
+- System tests (in `systest`?)
   - parse event file, compare values
   - replicate simple unit tests
   - progressively harder docs
-
-
-Documentation
--------------
-
-- Better in-code documentation (i.e. comments)
-
-
-Packaging
----------
-
-- Verify that SHLIB *works*
-- Verify that DLL *works*
-  - Replicate how Lua, cJSON, and tomlc17 do it.
-
+  - compile test drivers for various compiler/environment/O.S. combinations
+    1. Posix
+       - GCC/Linux/Intel
+       - Clang/Linux/Intel
+       - {GCC,Clang}/{NetBSD,...}/{Intel,...}
+       - TCC/Linux/Intel?
+    2. Windows
+       - GCC/MinGW/UCRT
+       - MSVC/NT/Intel
+       - MSVC/DOS/Intel?
+       - TCC/NT/Intel?
 
 Launch
 ------
@@ -117,6 +115,7 @@ Post-Launch
 
 ### Documentation
 
+- Better in-code documentation (i.e. comments)
 - User documentation, specifically:
   - using a pull parser vs. a push parser (e.g. SAX)
   - the emitter and the Builder Pattern

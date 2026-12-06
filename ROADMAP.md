@@ -50,13 +50,13 @@ environments, and platforms are currently unsupported.
 
 ### Priorities
 
-1. Testing on Win11, to verify the DLL works and everything still compiles
-   under MinGW.
+1. ~~Testing on Win11, to verify the DLL works and everything still compiles
+   under UCRT64/MinGW.~~ DONE
 
 1. Improve error handling in the parser. Errors in the Buffer or Lexer stages
    don't propagate up directly.
 
-1. I/O errors do not propagate from the ELTN_File_Reader function to the
+1. I/O errors do not propagate from the `ELTN_File_Reader` function to the
    rest of the code.  We need to insure the parser flags I/O errors,
    and any other `errno` conditions, as quickly and clearly as possible.
 
@@ -84,13 +84,17 @@ needs more improvement, as it wasn't fully thought through during design.
    - should accomodate future compilers/platforms
      - Clang/Posix/Linux
      - TCC/Posix/Linux (possibly)
-     - Visual-C/???/Win11
+     - MSVC/NT/Win11
 
 1. Automated self-test for Posix Shared Lib and Mingw DLL (and others)
    1. Compile an example program, e.g. event log, w/ dynamic library
    1. Set up the environment
       - Posix: set LD_LIBRARY_PATH to local lib directory
-      - Mingw: ??? regsvr32 eltnVVV.dll ???
+      - Mingw:
+        1. `make mingw`
+        1. `strip --strip-unneeded lib/eltn*.dll` # optional
+        1. `cp lib/*.dll bin/`
+        1. `gcc -o bin/self-test.exe -s -I ./src bin/self-test.c bin/*.dll -lm`
    1. Run the program with "easy" test output
    1. Compare output to "gold file" *or* make it a MinC test.
 

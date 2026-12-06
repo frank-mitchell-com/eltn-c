@@ -47,8 +47,8 @@ To simply make the DLL, use the `mingw` target.
 ### Other Build Systems
 
 I have not tried other build systems, particularly the Microsoft compiler.
-I tried to stick to the C '11, standard, but there must be many special cases
-I have not considered.  Patches would be welcome.
+I tried to stick to the C'11/C'17 standard, but there must be special cases
+I have not considered, or platforms that excludes.  Patches would be welcome.
 
 
 ## Using ELTN-C
@@ -82,4 +82,6 @@ or any other method somebody can code (`ELTN_Emitter_write()`).
 - [Another emitter program](examples/toml2eltn.c) translates a TOML document
   using a [TOML parser](https://github.com/cktan/tomlc17).
 
-For a roadmap of future development, see [ROADMAP.md](./ROADMAP.md).
+## Releases
+
+For a roadmap of current and future development, see [ROADMAP.md](./ROADMAP.md).
