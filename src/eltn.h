@@ -775,9 +775,9 @@ ELTN_API unsigned int ELTN_Emitter_current_depth(ELTN_Emitter * emitter);
  * Provides the current path of keys in the document.
  * This will be a list of keys separated by "."; keys that are not identifiers
  * will be surrounded by `[` ... `]` marks.
- * String keys will contain raw characters, including newlines and
- * non-printable characters.  Numbers and integers will be printed as digits.
- * Boolean keys will be either "true" or "false".
+ * Quoted string keys may contain escaped characters, including newlines and
+ * non-printable characters.
+ * Numbers and integers will be printed as digits.
  *
  * The resulting string will be allocated from the heap.  The caller must
  * `ELTN_Emitter_free_string()` it when done.
