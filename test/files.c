@@ -66,7 +66,7 @@ void file_smoke(void) {
 
 void file_read_eltn(void) {
     FILE* file = tmpfile();
-    const char* data = "{hello=\"world\"}\n";
+    const char* data = "{hello=\"world\"};\n";
     size_t datalen = strlen(data);
     ELTN_Parser* parser = ELTN_Parser_new();
     ssize_t readlen;
@@ -115,7 +115,7 @@ void file_read_eltn(void) {
 
 void file_write_eltn() {
     FILE* file = tmpfile();
-    const char* expected = "{\n    hello = \"world\",\n}\n";
+    const char* expected = "{\n    hello = \"world\",\n};\n";
     size_t expectlen = strlen(expected);
     size_t readlen;
     char buffer[1024];

@@ -619,7 +619,11 @@ static bool expect_new_definition(ELTN_Parser* self, ELTN_Token token,
     return false;
 }
 
-static bool expect_stream_end(ELTN_Parser* self, ELTN_Token token) {
+static bool expect_stream_end(ELTN_Parser* self, ELTN_Token token,
+                              int* lineptr, int* colptr) {
+    while (token == ELTN_TOKEN_SEMICOLON) {
+        token = next_token(self, lineptr, colptr);
+    }
     if (token == ELTN_TOKEN_EOF) {
         set_event(self, token, ELTN_STREAM_END);
         return true;
@@ -645,7 +649,7 @@ ELTN_API void ELTN_Parser_next(ELTN_Parser* self) {
             return;
         } else if (expect_new_definition(self, token, &line, &column)) {
             return;
-        } else if (expect_stream_end(self, token)) {
+        } else if (expect_stream_end(self, token, &line, &column)) {
             return;
         } else {
             signal_error_token(self, token, line, column);
@@ -682,7 +686,7 @@ ELTN_API void ELTN_Parser_next(ELTN_Parser* self) {
             if (!self->no_defs
                 && expect_new_definition(self, token, &line, &column)) {
                 return;
-            } else if (expect_stream_end(self, token)) {
+            } else if (expect_stream_end(self, token, &line, &column)) {
                 return;
             } else {
                 signal_error_token(self, token, line, column);

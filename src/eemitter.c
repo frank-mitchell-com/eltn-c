@@ -586,6 +586,9 @@ ELTN_API bool ELTN_Emitter_table_start(ELTN_Emitter* self) {
 }
 
 ELTN_API bool ELTN_Emitter_table_end(ELTN_Emitter* self) {
+    char sep;
+    char buffer[INIT_BUFFER_SIZE];
+
     if (has_error(self)) {
         return false;
     }
@@ -601,7 +604,10 @@ ELTN_API bool ELTN_Emitter_table_end(ELTN_Emitter* self) {
     }
 
     self->depth--;
-    add_node(self, ELTN_TABLE_END, "}", 1);
+    memset(buffer, 0, sizeof(buffer));
+    sep = (self->depth == 0) ? ';' : ',';
+    snprintf(buffer, sizeof(buffer), "}%c", sep);
+    add_node(self, ELTN_TABLE_END, buffer, 2);
     pop_stack(self);
     return true;
 }

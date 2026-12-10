@@ -129,7 +129,7 @@ void emitter_def_table() {
 
 void emitter_table() {
     const char* expected =
-        "table = {\n    test = 1,\n    another = 2,\n    third = 3,\n}\n";
+        "table = {\n    test = 1,\n    another = 2,\n    third = 3,\n};\n";
     const int explen = strlen(expected);
 
     ELTN_Emitter* emitter = ELTN_Emitter_new();
@@ -177,7 +177,7 @@ void emitter_current_path() {
         "    count = 3,\n"
         "    list = {\n"
         "        1,\n"
-        "        2,\n" "        3,\n" "    }\n" "    total = 6,\n" "}\n";
+        "        2,\n" "        3,\n" "    },\n" "    total = 6,\n" "};\n";
     const int explen = strlen(expected);
 
     IS_OK(ELTN_Emitter_def_name(emitter, "table", 5));
@@ -268,7 +268,7 @@ void emitter_all_key_types() {
         "{\n"
         "    string = 1,\n"
         "    [\"quoted string\"] = 2,\n"
-        "    [11] = 3,\n" "    [5.5] = 4,\n" "}\n";
+        "    [11] = 3,\n" "    [5.5] = 4,\n" "};\n";
     const int explen = strlen(expected);
 
     IS_OK(ELTN_Emitter_table_start(emitter));
@@ -325,7 +325,7 @@ void emitter_all_value_types() {
     const char* expected =
         "{\n"
         "    \"string\",\n"
-        "    5.5,\n" "    3,\n" "    true,\n" "    false,\n" "    nil,\n" "}\n";
+        "    5.5,\n" "    3,\n" "    true,\n" "    false,\n" "    nil,\n" "};\n";
     const int explen = strlen(expected);
 
     IS_OK(ELTN_Emitter_table_start(emitter));
@@ -387,7 +387,7 @@ void emitter_long_strings() {
         "this is a long key string containing [[this]] and [==[this]==] but which can easily be ended with an order 1 quote"
         "]=] ] = [["
         "this is an equally long string that just rambles on\nuntil it hits the 80 character limit to be formatted as long."
-        "]],\n" "}\n";
+        "]],\n" "};\n";
     const int explen = strlen(expected);
 
     IS_OK(ELTN_Emitter_table_start(emitter));
@@ -423,7 +423,7 @@ void emitter_comments() {
         "  test = 1,\n"
         "  --[[This is a much longer comment, a Long Comment in fact,\n"
         "which has to occupy at least 80 characters to be recognized as such]]\n"
-        "  another = 2,\n" "  third = 3,\n" "}\n";
+        "  another = 2,\n" "  third = 3,\n" "};\n";
     const int explen = strlen(expected);
 
     ELTN_Emitter* emitter = ELTN_Emitter_new();
@@ -473,7 +473,7 @@ void emitter_comments() {
 }
 
 void emitter_no_pretty() {
-    const char* expected = "table = {test = 1,another = 2,third = 3,}";
+    const char* expected = "table = {test = 1,another = 2,third = 3,};";
     const int explen = strlen(expected);
 
     ELTN_Emitter* emitter = ELTN_Emitter_new();
