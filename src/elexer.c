@@ -187,6 +187,10 @@ static bool token_buffer_ends_with(ELTN_Lexer* self, const char* str) {
     return strncmp(token_end, str, cmplen) == 0;
 }
 
+static bool token_buffer_contains(ELTN_Lexer* self, char c) {
+    return strchr((const char *)(self->token_buffer), c) != NULL;
+}
+
 static bool token_buffer_is_keyword(ELTN_Lexer* self) {
     const char* token = (const char *)self->token_buffer;
 
@@ -342,6 +346,7 @@ static ELTN_Token parse_number(ELTN_Lexer* self) {
     char* ptr = NULL;
     char32_t tmp = get_next_char(self);
     double test;
+    long int test2;
 
     while (ELTN_is_number_part(tmp)) {
         token_buffer_append(self, tmp);
@@ -352,7 +357,21 @@ static ELTN_Token parse_number(ELTN_Lexer* self) {
     test = strtod((const char *)self->token_buffer, &ptr);
     if (!isnan(test) && !isinf(test)
         && ptr == (char *)self->token_buffer_tail) {
-        return ELTN_TOKEN_NUMBER;
+
+        if (trunc(test) != test || token_buffer_contains(self, '.')) {
+            return ELTN_TOKEN_NUMBER;
+        } else {
+            /*
+             * Parse the number *again* to see if it was written as an integer
+             */
+            test2 = strtol((const char *)self->token_buffer, &ptr, 0);
+            (void) test2;
+            if (ptr != (char *)self->token_buffer_tail) {
+                return ELTN_TOKEN_NUMBER;
+            } else {
+                return ELTN_TOKEN_INTEGER;
+            }
+        }
     }
 
     return ELTN_TOKEN_INVALID;

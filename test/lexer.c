@@ -540,15 +540,15 @@ void lexer_numbers_good() {
 
     lok(lexer != NULL);
 
-    assert_token(lexer, ELTN_TOKEN_NUMBER, "0", 1, 1);
-    assert_token(lexer, ELTN_TOKEN_NUMBER, "-0", 1, 3);
-    assert_token(lexer, ELTN_TOKEN_NUMBER, "1", 1, 6);
-    assert_token(lexer, ELTN_TOKEN_NUMBER, "-3", 1, 8);
+    assert_token(lexer, ELTN_TOKEN_INTEGER, "0", 1, 1);
+    assert_token(lexer, ELTN_TOKEN_INTEGER, "-0", 1, 3);
+    assert_token(lexer, ELTN_TOKEN_INTEGER, "1", 1, 6);
+    assert_token(lexer, ELTN_TOKEN_INTEGER, "-3", 1, 8);
     assert_token(lexer, ELTN_TOKEN_NUMBER, "3e8", 1, 11);
-    assert_token(lexer, ELTN_TOKEN_NUMBER, "0x3e8", 1, 15);
-    assert_token(lexer, ELTN_TOKEN_NUMBER, "007", 1, 21);
+    assert_token(lexer, ELTN_TOKEN_INTEGER, "0x3e8", 1, 15);
+    assert_token(lexer, ELTN_TOKEN_INTEGER, "007", 1, 21);
     assert_token(lexer, ELTN_TOKEN_NUMBER, "0x3e8p+8", 1, 25);
-    assert_token(lexer, ELTN_TOKEN_NUMBER, "1000", 1, 34);
+    assert_token(lexer, ELTN_TOKEN_INTEGER, "1000", 1, 34);
     assert_token(lexer, ELTN_TOKEN_NUMBER, "-.5", 1, 39);
     assert_token(lexer, ELTN_TOKEN_NUMBER, "3.14159", 1, 43);
     assert_token(lexer, ELTN_TOKEN_NUMBER, "0x0.1E", 1, 51);
@@ -570,14 +570,14 @@ void lexer_numbers_bad() {
 
     assert_token(lexer, ELTN_TOKEN_INVALID, "-", 1, 1);
     assert_token(lexer, ELTN_TOKEN_INVALID, "-.", 1, 3);
-    assert_token(lexer, ELTN_TOKEN_NUMBER, "23", 1, 6);
+    assert_token(lexer, ELTN_TOKEN_INTEGER, "23", 1, 6);
     assert_token(lexer, ELTN_TOKEN_NAME, "skidoo", 1, 8);
     assert_token(lexer, ELTN_TOKEN_INVALID, "3df", 1, 15);
-    assert_token(lexer, ELTN_TOKEN_NUMBER, "100", 1, 19);
+    assert_token(lexer, ELTN_TOKEN_INTEGER, "100", 1, 19);
     assert_token(lexer, ELTN_TOKEN_COMMA, ",", 1, 22);
-    assert_token(lexer, ELTN_TOKEN_NUMBER, "000", 1, 23);
+    assert_token(lexer, ELTN_TOKEN_INTEGER, "000", 1, 23);
     assert_token(lexer, ELTN_TOKEN_INVALID, "+", 1, 27);
-    assert_token(lexer, ELTN_TOKEN_NUMBER, "3", 1, 28);
+    assert_token(lexer, ELTN_TOKEN_INTEGER, "3", 1, 28);
     assert_token(lexer, ELTN_TOKEN_NAME, "twelve", 1, 30);
     assert_token(lexer, ELTN_TOKEN_EOF, "", 1, 36);
 

@@ -181,7 +181,7 @@ void single_definition() {
 void non_identifier_keys() {
     ELTN_Parser* parser = ELTN_Parser_new();
 
-    parse_string(parser, "{['this key works']=true,[1]=true}");
+    parse_string(parser, "{['this key works']=true,[1]=true,[2.3]=true}");
 
     lequal(ELTN_STREAM_START, ELTN_Parser_event(parser));
     lok(ELTN_Parser_has_next(parser));
@@ -201,9 +201,20 @@ void non_identifier_keys() {
     lok(ELTN_Parser_has_next(parser));
 
     ELTN_Parser_next(parser);
-    lequal(ELTN_KEY_NUMBER, ELTN_Parser_event(parser));
+    lequal(ELTN_KEY_INTEGER, ELTN_Parser_event(parser));
     assert_string_equal(parser, "1");
-    lfequal(1.0, ELTN_Parser_number(parser));
+    lequal(1, (int)ELTN_Parser_integer(parser));
+    lok(ELTN_Parser_has_next(parser));
+
+    ELTN_Parser_next(parser);
+    lequal(ELTN_VALUE_TRUE, ELTN_Parser_event(parser));
+    assert_string_equal(parser, "true");
+    lok(ELTN_Parser_has_next(parser));
+
+    ELTN_Parser_next(parser);
+    lequal(ELTN_KEY_NUMBER, ELTN_Parser_event(parser));
+    assert_string_equal(parser, "2.3");
+    lfequal(2.3, ELTN_Parser_number(parser));
     lok(ELTN_Parser_has_next(parser));
 
     ELTN_Parser_next(parser);
@@ -297,7 +308,7 @@ void complex_document() {
     lok(ELTN_Parser_has_next(parser));
 
     ELTN_Parser_next(parser);
-    lequal(ELTN_VALUE_NUMBER, ELTN_Parser_event(parser));
+    lequal(ELTN_VALUE_INTEGER, ELTN_Parser_event(parser));
     assert_text_equal(parser, "22");
     assert_string_equal(parser, "22");
     lequal(22, (int)ELTN_Parser_integer(parser));
@@ -348,7 +359,7 @@ void complex_document() {
     lok(ELTN_Parser_has_next(parser));
 
     ELTN_Parser_next(parser);
-    lequal(ELTN_VALUE_NUMBER, ELTN_Parser_event(parser));
+    lequal(ELTN_VALUE_INTEGER, ELTN_Parser_event(parser));
     assert_text_equal(parser, "0x20");
     assert_string_equal(parser, "0x20");
     lequal(32, (int)ELTN_Parser_integer(parser));
@@ -469,7 +480,7 @@ void document_with_levels() {
     lok(ELTN_Parser_has_next(parser));
 
     ELTN_Parser_next(parser);
-    lequal(ELTN_VALUE_NUMBER, ELTN_Parser_event(parser));
+    lequal(ELTN_VALUE_INTEGER, ELTN_Parser_event(parser));
     assert_text_equal(parser, "4");
     assert_string_equal(parser, "4");
     lequal(4, (int)ELTN_Parser_integer(parser));
@@ -478,7 +489,7 @@ void document_with_levels() {
     lok(ELTN_Parser_has_next(parser));
 
     ELTN_Parser_next(parser);
-    lequal(ELTN_VALUE_NUMBER, ELTN_Parser_event(parser));
+    lequal(ELTN_VALUE_INTEGER, ELTN_Parser_event(parser));
     assert_text_equal(parser, "6");
     assert_string_equal(parser, "6");
     lequal(6, (int)ELTN_Parser_integer(parser));
@@ -487,7 +498,7 @@ void document_with_levels() {
     lok(ELTN_Parser_has_next(parser));
 
     ELTN_Parser_next(parser);
-    lequal(ELTN_VALUE_NUMBER, ELTN_Parser_event(parser));
+    lequal(ELTN_VALUE_INTEGER, ELTN_Parser_event(parser));
     assert_text_equal(parser, "8");
     assert_string_equal(parser, "8");
     lequal(8, (int)ELTN_Parser_integer(parser));
@@ -586,7 +597,7 @@ void unexpected_token_error() {
     lok(ELTN_Parser_has_next(parser));
 
     ELTN_Parser_next(parser);
-    lequal(ELTN_VALUE_NUMBER, ELTN_Parser_event(parser));
+    lequal(ELTN_VALUE_INTEGER, ELTN_Parser_event(parser));
     assert_string_equal(parser, "1");
     lok(ELTN_Parser_has_next(parser));
 
