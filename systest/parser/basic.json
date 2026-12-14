@@ -1,0 +1,45 @@
+{
+  "type": "def-table",
+  "value": [
+    {
+      "key": {
+        "type": "string",
+        "value": "one"
+      },
+      "value": {
+        "type": "string",
+        "value": "fish"
+      }
+    },
+    {
+      "key": {
+        "type": "string",
+        "value": "two"
+      },
+      "value": {
+        "type": "string",
+        "value": "fish"
+      }
+    },
+    {
+      "key": {
+        "type": "string",
+        "value": "red"
+      },
+      "value": {
+        "type": "string",
+        "value": "fish"
+      }
+    },
+    {
+      "key": {
+        "type": "string",
+        "value": "blue"
+      },
+      "value": {
+        "type": "string",
+        "value": "fish"
+      }
+    }
+  ]
+}

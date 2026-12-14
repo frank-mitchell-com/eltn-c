@@ -15,6 +15,7 @@ OBJDIR=./obj
 LIBDIR=./lib
 DLLDIR=./obj-dll
 TESTDIR=./test
+SYSTDIR=./systest
 
 INSTALL_DIR=/usr/local
 INSTALL_INC=$(INSTALL_DIR)/include/$(LIBNAME)-$(LIBVERSION)
@@ -36,9 +37,11 @@ HEADERS=$(wildcard $(SRCDIR)/*.h)
 SOURCES=$(wildcard $(SRCDIR)/*.c)
 TESTSRCS=$(wildcard $(TESTDIR)/*.c)
 TESTINCS=$(wildcard $(TESTDIR)/*.h)
+SYSTSRCS=$(wildcard $(SYSTDIR)/*.c)
 OBJECTS=$(patsubst $(SRCDIR)/%.c,$(OBJDIR)/%.o,$(SOURCES))
 DLLOBJS=$(patsubst $(SRCDIR)/%.c,$(DLLDIR)/%.o,$(SOURCES))
 TESTS=$(patsubst $(TESTDIR)/%.c,$(TESTDIR)/test-%,$(TESTSRCS))
+SYSTESTS=$(patsubst $(SYSTDIR)/%.c,$(SYSTDIR)/%,$(SYSTSRCS))
 
 .PHONY: core posix mingw clean test install dist
 
@@ -48,7 +51,7 @@ posix: core $(SHLIB)
 
 mingw: core $(DLL)
 
-test: $(TESTS)
+test: $(TESTS) $(SYSTESTS)
 
 $(OBJDIR):
 	mkdir -p $(OBJDIR)
@@ -71,6 +74,9 @@ $(LIB): $(OBJECTS) | $(LIBDIR)
 $(TESTDIR)/test-%: $(TESTDIR)/%.c $(LIB) $(HEADERS) $(TESTINCS)
 	$(CC) -static $(CFLAGS) -O0 $(IFLAGS) -o $@ $< $(LFLAGS)
 	./$@
+
+$(SYSTDIR)/%: $(SYSTDIR)/%.c $(LIB) $(HEADERS)
+	$(CC) -static $(CFLAGS) -O0 $(IFLAGS) -o $@ $< $(LFLAGS)
 
 $(SHLIB): $(OBJECTS)
 	$(CC) -shared -Wl,-soname,$(SONAME) -o $(SHLIB) $^
@@ -96,3 +102,4 @@ dist: $(LIB) $(DLL)
 clean:
 	rm -rf $(OBJDIR) $(LIBDIR) $(DLLDIR)
 	rm -f $(TESTS)
+	rm -f $(SYSTESTS)
