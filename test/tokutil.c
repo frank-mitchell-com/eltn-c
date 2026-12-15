@@ -194,6 +194,23 @@ void quoted_string() {
     ELTN_Pool_free(NULL, actual);
 }
 
+void quoted_string_escapes() {
+    const char* input = "\"\'\\\a\b\f\n\r\t\v\004";
+    const char* expect = "\"\\\"\\'\\\\\\a\\b\\f\\n\\r\\t\\v\\x04\"";
+    int expectlen = (int)strlen(expect);
+    char* actual = NULL;
+    size_t actual_len = 0;
+
+    ELTN_quote_string(NULL, (const char8_t *)input, strlen(input),
+                      (char8_t **)&actual, &actual_len);
+    lequal(expectlen, (int)actual_len);
+    lok(actual != NULL);
+    if (actual != NULL) {
+        lsequal(expect, actual);
+    }
+    ELTN_Pool_free(NULL, actual);
+}
+
 void quoted_string_with_utf8() {
     const char* input = "This string has unicode: \u20AC See?";
     const char* expect = "\"This string has unicode: \u20AC See?\"";
@@ -298,8 +315,6 @@ void formatted_long_comment() {
 }
 
 /*
- * TODO: test quoting long strings
- * TODO: test formatting comments (long and short)
  * TODO: test bad escape sequences and missing quotes.
  */
 
@@ -317,6 +332,7 @@ int main() {
     lrun("test_long_comment_content", long_comment_content);
     lrun("test_long_comment_not", long_comment_content);
     lrun("test_quoted_string", quoted_string);
+    lrun("test_quoted_string_escapes", quoted_string_escapes);
     lrun("test_quoted_string_with_utf8", quoted_string_with_utf8);
     lrun("test_quoted_string_with_latin1", quoted_string_with_latin1);
     lrun("test_quoted_long_string", quoted_long_string);

@@ -200,6 +200,9 @@ void ELTN_quote_string(ELTN_Pool* h,
             case '\"':
                 String_Buffer_append_string(strbuf, "\\\"", 2);
                 break;
+            case '\\':
+                String_Buffer_append_string(strbuf, "\\\\", 2);
+                break;
             case '\'':
                 String_Buffer_append_string(strbuf, "\\\'", 2);
                 break;
@@ -235,6 +238,7 @@ void ELTN_quote_string(ELTN_Pool* h,
         }
         String_Buffer_append_char(strbuf, '"');
         String_Buffer_to_string(strbuf, (char **)outstrptr, outlenptr);
+        String_Buffer_free(strbuf);
     }
 }
 

@@ -200,12 +200,12 @@ static void String_Buffer_free(String_Buffer* self) {
 
 /****************************************************************************/
 
-static void append_hex_escape(String_Buffer* strbuf, int c) {
-    char tmpbuf[8];
+static void append_unicode_escape(String_Buffer* strbuf, int c) {
+    char tmpbuf[12];
     size_t written;
 
     memset(tmpbuf, 0, sizeof(tmpbuf));
-    written = snprintf(tmpbuf, sizeof(tmpbuf), "\\x%02x", (int)c);
+    written = snprintf(tmpbuf, sizeof(tmpbuf), "\\u%04x", (int)c);
     String_Buffer_append_string(strbuf, tmpbuf, written);
 }
 
@@ -218,17 +218,11 @@ static void quote_string(const char* instr, const size_t inlen,
         char c = instr[i];
 
         switch (c) {
-        case '\0':
-            String_Buffer_append_string(strbuf, "\\0", 2);
-            break;
         case '\"':
             String_Buffer_append_string(strbuf, "\\\"", 2);
             break;
-        case '\'':
-            String_Buffer_append_string(strbuf, "\\\'", 2);
-            break;
-        case '\a':
-            String_Buffer_append_string(strbuf, "\\a", 2);
+        case '\\':
+            String_Buffer_append_string(strbuf, "\\\\", 2);
             break;
         case '\b':
             String_Buffer_append_string(strbuf, "\\b", 2);
@@ -245,14 +239,11 @@ static void quote_string(const char* instr, const size_t inlen,
         case '\t':
             String_Buffer_append_string(strbuf, "\\t", 2);
             break;
-        case '\v':
-            String_Buffer_append_string(strbuf, "\\v", 2);
-            break;
         default:
             if (isprint(c) || c < 0) {
                 String_Buffer_append_char(strbuf, c);
             } else {
-                append_hex_escape(strbuf, c);
+                append_unicode_escape(strbuf, c);
                 break;
             }
         }
