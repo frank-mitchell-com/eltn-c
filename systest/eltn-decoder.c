@@ -265,13 +265,29 @@ static void build_event_value(FILE* outfile, Event_Record* rec) {
     }
 }
 
-static void build_json_from_events(FILE* outfile, Event_Record* reclist) {
-    bool nocomma = false;
-    bool nocurly = false;
+static bool is_last_in_sequence(Event_Record* rec) {
+    if (rec->next == NULL) {
+        return true;
+    }
+    switch (rec->next->event) {
+    case ELTN_TABLE_END:
+    case ELTN_STREAM_END:
+        return true;
+    default:
+        return false;
+    }
+}
 
-    fprintf(outfile, "{\"type\":\"def-table\", \"value\": [");
-    nocurly = true;
-    nocomma = true;
+static void build_json_from_events(FILE* outfile, Event_Record* reclist) {
+    bool indeftable = false;
+    bool intable = false;
+    bool inpair = false;
+
+    if (reclist->next->event == ELTN_DEF_NAME) {
+        fprintf(outfile, "{\"type\":\"def-table\", \"value\": [");
+        indeftable = true;
+        intable = true;
+    }
     for (Event_Record * rec = reclist; rec != NULL; rec = rec->next) {
         switch (rec->event) {
         case ELTN_DEF_NAME:
@@ -280,48 +296,67 @@ static void build_json_from_events(FILE* outfile, Event_Record* reclist) {
         case ELTN_KEY_INTEGER:
             fprintf(outfile, "{\"key\": ");
             build_event_value(outfile, rec);
-            nocurly = true;
+            inpair = true;
             break;
         case ELTN_VALUE_STRING:
         case ELTN_VALUE_NUMBER:
         case ELTN_VALUE_INTEGER:
+            if (!inpair) {
+                fprintf(outfile, "{");
+            }
             fprintf(outfile, "\"value\": ");
             build_event_value(outfile, rec);
+            fprintf(outfile, "}");
+            inpair = false;
             break;
         case ELTN_VALUE_TRUE:
+            if (!inpair) {
+                fprintf(outfile, "{");
+            }
             fprintf(outfile,
-                    "\"value\": {\"type\": \"boolean\", \"value\": true}");
+                    "\"value\": {\"type\": \"boolean\", \"value\": true}}");
+            inpair = false;
             break;
         case ELTN_VALUE_FALSE:
+            if (!inpair) {
+                fprintf(outfile, "{");
+            }
             fprintf(outfile,
-                    "\"value\": {\"type\": \"boolean\", \"value\": false}");
+                    "\"value\": {\"type\": \"boolean\", \"value\": false}}");
+            inpair = false;
             break;
         case ELTN_VALUE_NIL:
-            fprintf(outfile, "\"value\": {\"type\": \"nil\", \"value\": null}");
+            if (!inpair) {
+                fprintf(outfile, "{");
+            }
+            fprintf(outfile, "\"value\": {\"type\": \"nil\", \"value\": null}}");
+            inpair = false;
             break;
         case ELTN_TABLE_START:
+            if (!inpair) {
+                fprintf(outfile, "{");
+            }
             fprintf(outfile, "\"value\": {\"type\": \"table\", \"value\": [");
+            inpair = false;
+            intable = true;
             break;
         case ELTN_TABLE_END:
-            fprintf(outfile, "]}");
+            fprintf(outfile, "]}}");
+            inpair = false;
             break;
         default:
             // skip
             break;
         }
-        if (nocurly) {
-            nocurly = false;
-        } else {
-            fprintf(outfile, "}");
-        }
-        if (rec->event != ELTN_STREAM_END && !nocomma) {
+        if (!is_last_in_sequence(rec) && !intable) {
             fprintf(outfile, ",");
-        } else {
-            nocomma = false;
         }
+        intable = false;
         fprintf(outfile, "\n");
     }
-    fprintf(outfile, "}\n");
+    if (indeftable) {
+        fprintf(outfile, "]}\n");
+    }
 }
 
 /**
