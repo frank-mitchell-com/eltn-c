@@ -34,102 +34,84 @@
 #define MAX(a, b)   (((a) > (b)) ? (a) : (b))
 
 
-typedef enum Arg_Type {
-    ARG_NONE = 0,
-    ARG_STRING,
-    ARG_NUMBER,
-    ARG_INTEGER,
-    ARG_LINE,
-    ARG_COLUMN,
-    ARG_ERROR_CODE
-} Arg_Type;
-
-typedef struct Argument {
-    Arg_Type type;
-    union {
-        struct {
-            char* ptr;
-            size_t len;
-        } str;
-        long int integer;
-        double number;
-        ELTN_Error errcode;
-    } u;
-} Argument;
-
 typedef struct Event_Record {
     struct Event_Record* next;
     ELTN_Event event;
-    int argc;
-    Argument* argv;
+    union {
+        struct {        // ELTN_KEY_STRING, ELTN_VALUE_STRING, ELTN_DEF_NAME,
+            char* ptr;  // ELTN_COMMENT
+            size_t len;
+        } str;
+        long int integer; // ELTN_KEY_INTEGER, ELTN_VALUE_INTEGER
+        double number;    // ELTN_KEY_NUMBER, ELTN_VALUE_NUMBER
+        struct {                    // ELTN_ERROR
+            unsigned int line;
+            unsigned int column;
+            ELTN_Error errcode;
+        } error;
+    } u;
 } Event_Record;
 
 
 static Event_Record* Event_Record_new(ELTN_Parser* parser) {
-    Event_Record* result = (Event_Record*)malloc(sizeof(Event_Record));
-    char *strval;
+    Event_Record* result = (Event_Record *) malloc(sizeof(Event_Record));
+    char* strval;
     size_t strlen;
 
     memset(result, 0, sizeof(Event_Record));
     result->next = NULL;
     result->event = ELTN_Parser_event(parser);
     switch (result->event) {
-        case ELTN_STREAM_START:
-        case ELTN_STREAM_END:
-        case ELTN_TABLE_START:
-        case ELTN_TABLE_END:
-        case ELTN_VALUE_TRUE:
-        case ELTN_VALUE_FALSE:
-        case ELTN_VALUE_NIL:
-            result->argc = 0;
-            break;
-        case ELTN_COMMENT:
-        case ELTN_DEF_NAME:
-        case ELTN_KEY_STRING:
-        case ELTN_VALUE_STRING:
-            result->argc = 1;
-            result->argv = malloc(sizeof(Argument) * result->argc);
-            result->argv[0].type = ARG_STRING;
-            ELTN_Parser_string(parser, &strval, &strlen);
-            result->argv[0].u.str.ptr = strval;
-            result->argv[0].u.str.len = strlen;
-            break;
-        case ELTN_KEY_NUMBER:
-        case ELTN_VALUE_NUMBER:
-            result->argc = 1;
-            result->argv = malloc(sizeof(Argument) * result->argc);
-            result->argv[0].type = ARG_NUMBER;
-            result->argv[0].u.number = ELTN_Parser_number(parser);
-            break;
-        case ELTN_KEY_INTEGER:
-        case ELTN_VALUE_INTEGER:
-            result->argc = 1;
-            result->argv = malloc(sizeof(Argument) * result->argc);
-            result->argv[0].type = ARG_INTEGER;
-            result->argv[0].u.integer = ELTN_Parser_integer(parser);
-            break;
-        case ELTN_ERROR:
-            result->argc = 3;
-            result->argv = malloc(sizeof(Argument) * result->argc);
-            result->argv[0].type = ARG_LINE;
-            result->argv[0].u.integer = ELTN_Parser_error_line(parser);
-            result->argv[1].type = ARG_COLUMN;
-            result->argv[1].u.integer = ELTN_Parser_error_column(parser);
-            result->argv[2].type = ARG_ERROR_CODE;
-            result->argv[2].u.errcode = ELTN_Parser_error_code(parser);
-            break;
+    case ELTN_STREAM_START:
+    case ELTN_STREAM_END:
+    case ELTN_TABLE_START:
+    case ELTN_TABLE_END:
+    case ELTN_VALUE_TRUE:
+    case ELTN_VALUE_FALSE:
+    case ELTN_VALUE_NIL:
+        // no argument
+        break;
+    case ELTN_COMMENT:
+    case ELTN_DEF_NAME:
+    case ELTN_KEY_STRING:
+    case ELTN_VALUE_STRING:
+        ELTN_Parser_string(parser, &strval, &strlen);
+        result->u.str.ptr = strval;
+        result->u.str.len = strlen;
+        break;
+    case ELTN_KEY_NUMBER:
+    case ELTN_VALUE_NUMBER:
+        result->u.number = ELTN_Parser_number(parser);
+        break;
+    case ELTN_KEY_INTEGER:
+    case ELTN_VALUE_INTEGER:
+        result->u.integer = ELTN_Parser_integer(parser);
+        break;
+    case ELTN_ERROR:
+        result->u.error.line = ELTN_Parser_error_line(parser);
+        result->u.error.column = ELTN_Parser_error_column(parser);
+        result->u.error.errcode = ELTN_Parser_error_code(parser);
+        break;
     }
 
     return result;
 }
 
-static void Event_Record_free(Event_Record *ev) {
-    for (int i = 0; i < ev->argc; i++) {
-        if (ev->argv[i].type == ARG_STRING && ev->argv[i].u.str.ptr != NULL) {
-            free(ev->argv[i].u.str.ptr);
+static void Event_Record_free(Event_Record* ev) {
+    switch (ev->event) {
+    case ELTN_COMMENT:
+    case ELTN_DEF_NAME:
+    case ELTN_KEY_STRING:
+    case ELTN_VALUE_STRING:
+        if (ev->u.str.ptr != NULL) {
+            free(ev->u.str.ptr);
         }
+        break;
+    default:
+        // do nothing
+        break;
     }
-    free(ev->argv);
+    free(ev);
 }
 
 /****************************************************************************/
@@ -173,7 +155,7 @@ static void String_Buffer_append_char(String_Buffer* self, char c) {
 }
 
 static void String_Buffer_append_string(String_Buffer* self, const char* text,
-                                       size_t size) {
+                                        size_t size) {
     if (!make_room(self, size)) {
         return;
     }
@@ -210,7 +192,7 @@ static void append_unicode_escape(String_Buffer* strbuf, int c) {
 }
 
 static void quote_string(const char* instr, const size_t inlen,
-                          char** outstrptr, size_t* outlenptr) {
+                         char** outstrptr, size_t* outlenptr) {
     String_Buffer* strbuf = String_Buffer_new();
 
     String_Buffer_append_char(strbuf, '"');
@@ -253,45 +235,93 @@ static void quote_string(const char* instr, const size_t inlen,
     String_Buffer_free(strbuf);
 }
 
-static void build_json_from_events(FILE* outfile, Event_Record* reclist) {
-    // TODO: do this for real
-    fprintf(outfile, "[\n");
-    for (Event_Record* ptr = reclist; ptr != NULL; ptr = ptr->next) {
-        fprintf(outfile, "  [\"%s\"", ELTN_Event_name(ptr->event));
-        for (int i = 0; i < ptr->argc; i++) {
-            Argument* arg = &(ptr->argv[i]);
-            char* outstr = NULL;
-            size_t outlen = 0;
+static void build_event_value(FILE* outfile, Event_Record* rec) {
+    char* outstr = NULL;
+    size_t outlen = 0;
 
-            switch (arg->type) {
-            case ARG_STRING:
-                quote_string(arg->u.str.ptr, arg->u.str.len, &outstr, &outlen);
-                fprintf(outfile, ", %*s", (int)outlen, outstr);
-                free(outstr);
-                break;
-            case ARG_NUMBER:
-                fprintf(outfile, ", %g", arg->u.number);
-                break;
-            case ARG_INTEGER:
-            case ARG_LINE:
-            case ARG_COLUMN:
-                fprintf(outfile, ", %ld", arg->u.integer);
-                break;
-            case ARG_ERROR_CODE:
-                fprintf(outfile, ", \"%s\"", ELTN_Error_name(arg->u.errcode));
-                break;
-            default:
-                // do nothing
-                break;
-            }
+    switch (rec->event) {
+    case ELTN_COMMENT:
+    case ELTN_DEF_NAME:
+    case ELTN_KEY_STRING:
+    case ELTN_VALUE_STRING:
+        quote_string(rec->u.str.ptr, rec->u.str.len, &outstr, &outlen);
+        fprintf(outfile, "{\"type\": \"string\", \"value\": %*s}",
+                (int)outlen, outstr);
+        free(outstr);
+        break;
+    case ELTN_KEY_NUMBER:
+    case ELTN_VALUE_NUMBER:
+        fprintf(outfile, "{\"type\": \"number\", \"value\": %g}",
+                rec->u.number);
+        break;
+    case ELTN_KEY_INTEGER:
+    case ELTN_VALUE_INTEGER:
+        fprintf(outfile, "{\"type\": \"integer\", \"value\": %ld}",
+                rec->u.integer);
+        break;
+    default:
+        // do nothing
+        break;
+    }
+}
+
+static void build_json_from_events(FILE* outfile, Event_Record* reclist) {
+    bool nocomma = false;
+    bool nocurly = false;
+
+    fprintf(outfile, "{\"type\":\"def-table\", \"value\": [");
+    nocurly = true;
+    nocomma = true;
+    for (Event_Record * rec = reclist; rec != NULL; rec = rec->next) {
+        switch (rec->event) {
+        case ELTN_DEF_NAME:
+        case ELTN_KEY_STRING:
+        case ELTN_KEY_NUMBER:
+        case ELTN_KEY_INTEGER:
+            fprintf(outfile, "{\"key\": ");
+            build_event_value(outfile, rec);
+            nocurly = true;
+            break;
+        case ELTN_VALUE_STRING:
+        case ELTN_VALUE_NUMBER:
+        case ELTN_VALUE_INTEGER:
+            fprintf(outfile, "\"value\": ");
+            build_event_value(outfile, rec);
+            break;
+        case ELTN_VALUE_TRUE:
+            fprintf(outfile,
+                    "\"value\": {\"type\": \"boolean\", \"value\": true}");
+            break;
+        case ELTN_VALUE_FALSE:
+            fprintf(outfile,
+                    "\"value\": {\"type\": \"boolean\", \"value\": false}");
+            break;
+        case ELTN_VALUE_NIL:
+            fprintf(outfile, "\"value\": {\"type\": \"nil\", \"value\": null}");
+            break;
+        case ELTN_TABLE_START:
+            fprintf(outfile, "\"value\": {\"type\": \"table\", \"value\": [");
+            break;
+        case ELTN_TABLE_END:
+            fprintf(outfile, "]}");
+            break;
+        default:
+            // skip
+            break;
         }
-        fprintf(outfile, "]");
-        if (ptr->event != ELTN_STREAM_END) {
+        if (nocurly) {
+            nocurly = false;
+        } else {
+            fprintf(outfile, "}");
+        }
+        if (rec->event != ELTN_STREAM_END && !nocomma) {
             fprintf(outfile, ",");
+        } else {
+            nocomma = false;
         }
         fprintf(outfile, "\n");
     }
-    fprintf(outfile, "]\n");
+    fprintf(outfile, "}\n");
 }
 
 /**
@@ -326,9 +356,9 @@ int main(void) {
     }
 
     if (evtail->event == ELTN_ERROR) {
-        fprintf(stderr, "ERROR in line %ld, column %ld: %s\n",
-                evtail->argv[0].u.integer, evtail->argv[1].u.integer,
-                ELTN_Error_name(evtail->argv[3].u.errcode));
+        fprintf(stderr, "ERROR in line %u, column %u: %s\n",
+                evtail->u.error.line, evtail->u.error.column,
+                ELTN_Error_name(evtail->u.error.errcode));
         result = -1;
     } else {
         build_json_from_events(stdout, evhead);
@@ -336,6 +366,7 @@ int main(void) {
 
     while (evhead != NULL) {
         Event_Record* oldptr = evhead;
+
         evhead = evhead->next;
         Event_Record_free(oldptr);
     }
