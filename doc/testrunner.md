@@ -39,34 +39,42 @@ Users can choose which of the two methods below include these packages.
    ```
     $ pip install deepdiff
     (...messages from pip snipped)
-    
+
     $ pip install tabulate
     (...messages from pip snipped)
    ```
 
 2. Install the third party tool [`uv`](https://docs.astral.sh/uv/):
 
+
    ```
     $ pip install uv
    ```
+
    or
+
    ```
    $ curl -LsSf https://astral.sh/uv/install.sh | sh
    ```
+
    or
 
    ```
    $ brew install uv
    ```
+
    (`uv` is a generally useful tools for creating and maintaining Python
    projects.)
 
    THEN, whenever you invoke the Test Runner, do it like this:
+
    ```
    $ uv run systests/testrunner.py
    ```
+
    `uv` transparently installs the missing packages and runs the Test Runner
    in a virtual environment.
+
 
 ### Using Test Runner
 
@@ -82,14 +90,15 @@ behavior of the Test Runner.
 |-------------------|-----------------------|----------------------------
 |                   | --help                | explanation of all command-line options
 |                   | --config FILENAME     | path to an alternate config file
-| path.test_dir     | --tests DIRNAME       | root directory of the test files
+| path.root_dir     | --root DIRNAME        | root directory of the test files
 | path.decoder      | --decoder FILENAME    | path to the ELTN decoder executable
 | path.encoder      | --encoder FILENAME    | path to the ELTN encoder executable
-| tests.skipped     | --skip PATHNAME       | list of test files or directories to be skipped
+| tests.skipped     | --skip PATHNAME       | list of test files or directories to be skippeds
 | flags.verbose     | --verbose             | print the Test Runner's actions
-| flags.test_table  | --bytest              | print a table of tests and their status (PASSED, FAILED, or SKIPPED)
-| flags.nodecoder   | --nodecoder           | do not perform decoder (ELTN to JSON) tests
-| flags.noencoder   | --noencoder           | do not perform encoder (JSON to ELTN) tests
+| flags.test_table  | --test-table          | print a table of tests and their status (PASSED, FAILED, or SKIPPED)
+| flags.no_decoder  | --no-decoder          | do not perform decoder (ELTN to JSON) tests
+| flags.no_encoder  | --no-encoder          | do not perform encoder (JSON to ELTN) tests
+
 
 ### What the Test Runner Does
 
@@ -135,18 +144,22 @@ The translation of ELTN to JSON is verbose, but hopefully implementers of other
 ELTN parsers have more freedom to decide implementation details.
 
 ELTN scalar data values observe the following format.
+
 ```json
     { "type": "$(TYPENAME)", "value": $(JSON_VALUE) }
 ```
+
 where `$(TYPENAME)` is one of "string", "number", "integer", "boolean", or
 "nil", and $(JSON_VALUE) is a JSON value of the corresponding type.
 
 Since ELTN tables can take numbers *or* strings as keys, we could not rely
 on the JSON Object type directly.  Instead, an ELTN Table is represented by
 an Array of "Pair" objects, like this:
+
 ```json
     {key: $(ELTN_DATA), value: $(ELTN_DATA)}
 ```
+
 where each `$(ELTN_DATA)` is a scalar data value mentioned above.
 Some Pairs may lack a "key" attribute, which indicates that the key is
 implicit, i.e. a cardinal number denoting its position among the keyless
@@ -154,9 +167,11 @@ Array members, starting at 1.  (If this proves problematic, we can amend
 the Decoder and Encoder to provide this implicit key explicitly.)
 
 Tables themselves have the form:
+
 ```json
     {"type": $(TABLE_TYPE), "value": [ $(SEQUENCE_OF_PAIRS) ]}
 ```
+
 The `$(TABLE_TYPE)` is either "table" or "def-table"; the latter appears only
 at the top level to distinguish a Definition Table with an ordinary Table,
 which may also appear as the root object of an ELTN document.
