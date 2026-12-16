@@ -98,7 +98,9 @@ def run_decoder_test(config: TestConfig, file: Path) -> TestResults:
         if config.verbose:
             print(f"Starting {config.decoder} ...")
         with open(file, "r") as f:
-            result = subprocess.run(config.decoder, stdin=f, capture_output=True)
+            result = subprocess.run(
+                config.decoder, stdin=f, capture_output=True, text=True
+            )
         if config.verbose:
             print(f"{config.decoder} returned with status {result.returncode}")
 
@@ -253,7 +255,10 @@ def parse_args() -> TestConfig:
         "-E", "--no-encoder", help="Do not perform encoder tests", action="store_true"
     )
     parser.add_argument(
-        "-g", "--debug", help="Log random details that helps find bugs", action="store_true"
+        "-g",
+        "--debug",
+        help="Log random details that helps find bugs",
+        action="store_true",
     )
 
     args = parser.parse_args()
@@ -310,7 +315,7 @@ def parse_args() -> TestConfig:
 def main() -> None:
     config: TestConfig
     results: TestResults
-    detail: dict[Path, TestResults]
+    detail: dict[Path, TestResults] | None
 
     # Modify the config based on command-line args
     config = parse_args()
