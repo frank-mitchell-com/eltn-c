@@ -75,8 +75,8 @@ def is_excluded(config: TestConfig, file: Path) -> bool:
 
 
 def run_decoder_test(config: TestConfig, file: Path) -> TestResults:
-    start_time: int = 0
-    end_time: int = 0
+    start_time: int
+    end_time: int
     npassed: int = 0
     nfailed: int = 0
     nskipped: int = 0
@@ -88,9 +88,10 @@ def run_decoder_test(config: TestConfig, file: Path) -> TestResults:
         nskipped = 1
         if config.verbose:
             print(f"{file} is excluded; skipping")
-    elif not file.with_suffix(".json").exists():
-        negativetest = True
     else:
+        if not file.with_suffix(".json").exists():
+            negativetest = True
+
         result: subprocess.CompletedProcess
 
         # Run the ELTN text through the decoder
@@ -120,7 +121,7 @@ def run_decoder_test(config: TestConfig, file: Path) -> TestResults:
                 nfailed += 1
 
         if result.stderr:
-            print(f"{file}: {result.stderr}", file=stderr)
+            print(f"{file}: {result.stderr}", file=sys.stderr)
 
     end_time = time.perf_counter_ns()
     return TestResults(
@@ -137,9 +138,9 @@ def run_encoder_test(config: TestConfig, file: Path) -> TestResults:
 
 def run_test_suite(
     config: TestConfig,
-) -> tuple[TestResults, dict[Path, TestResult] | None]:
+) -> tuple[TestResults, dict[Path, TestResults] | None]:
     total_result: TestResults = TestResults()
-    detail: dict[Path, TestResult] | None = None
+    detail: dict[Path, TestResults] | None = None
 
     if config.show_detail:
         detail = dict()
@@ -204,7 +205,7 @@ def configure_from_toml(toml: Path, config: TestConfig) -> None:
 def parse_args() -> TestConfig:
     result = TestConfig()
 
-    # Process command-line aruments
+    # Process command-line arguments
     parser = argparse.ArgumentParser(
         description="Run test files through an ELTN encoder and ELTN decoder, then gather results",
         epilog="See doc/testrunner.md for more information.",
