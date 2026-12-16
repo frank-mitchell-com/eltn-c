@@ -93,7 +93,8 @@ behavior of the Test Runner.
 | path.root_dir     | --root DIRNAME        | root directory of the test files
 | path.decoder      | --decoder FILENAME    | path to the ELTN decoder executable
 | path.encoder      | --encoder FILENAME    | path to the ELTN encoder executable
-| tests.skipped     | --skip PATHNAME       | list of test files or directories to be skippeds
+| tests.skipped     |                       | a list of tests or directories to be skipped
+|                   | --exclude PATHNAME    | test file or directory to be skipped
 | flags.verbose     | --verbose             | print the Test Runner's actions
 | flags.test_table  | --test-table          | print a table of tests and their status (PASSED, FAILED, or SKIPPED)
 | flags.no_decoder  | --no-decoder          | do not perform decoder (ELTN to JSON) tests
@@ -102,10 +103,10 @@ behavior of the Test Runner.
 
 ### What the Test Runner Does
 
-The Test Runner looks through the root directory for test files ending in `.eltn`
-(for decoder tests) or `.json` (for encoder tests).  For each such file it
-sends the file's contents to the decoder/encoder, and receives back a file
-in the opposite format
+The Test Runner looks through the root directory for test files ending in
+`.eltn` (for decoder tests) or `.json` (for encoder tests).  For each such
+file it sends the file's contents to the decoder/encoder, and receives back
+a file in the opposite format.
 
 
 The Encoder and Decoder Protocol
@@ -145,7 +146,7 @@ ELTN parsers have more freedom to decide implementation details.
 
 ELTN scalar data values observe the following format.
 
-```json
+```
     { "type": "$(TYPENAME)", "value": $(JSON_VALUE) }
 ```
 
@@ -156,8 +157,8 @@ Since ELTN tables can take numbers *or* strings as keys, we could not rely
 on the JSON Object type directly.  Instead, an ELTN Table is represented by
 an Array of "Pair" objects, like this:
 
-```json
-    {key: $(ELTN_DATA), value: $(ELTN_DATA)}
+```
+    {"key": $(ELTN_DATA), "value": $(ELTN_DATA)}
 ```
 
 where each `$(ELTN_DATA)` is a scalar data value mentioned above.
@@ -168,8 +169,8 @@ the Decoder and Encoder to provide this implicit key explicitly.)
 
 Tables themselves have the form:
 
-```json
-    {"type": $(TABLE_TYPE), "value": [ $(SEQUENCE_OF_PAIRS) ]}
+```
+    {"type": "$(TABLE_TYPE)", "value": [ $(SEQUENCE_OF_PAIRS) ]}
 ```
 
 The `$(TABLE_TYPE)` is either "table" or "def-table"; the latter appears only

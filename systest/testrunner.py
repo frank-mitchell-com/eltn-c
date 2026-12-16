@@ -10,7 +10,7 @@
 
 # :setfiletype python
 
-import deepdiff
+from deepdiff.diff import DeepDiff
 import tabulate
 
 from dataclasses import dataclass, field
@@ -20,7 +20,6 @@ import json
 import platform
 import sys
 import subprocess
-import tempfile
 import time
 import tomllib
 
@@ -43,6 +42,7 @@ class TestConfig:
     show_detail: bool = False
     skip_encoder: bool = False
     skip_decoder: bool = False
+    debug: bool = False
 
 
 @dataclass(slots=True, frozen=True)
@@ -70,19 +70,58 @@ class TestResults:
         return f"{self.npassed} PASSED, {self.nfailed} FAILED, {self.nskipped} SKIPPED ({self.tnanosecs} ns)"
 
 
-def run_test(config: TestConfig, file: Path) -> TestResults:
+def is_excluded(config: TestConfig, file: Path) -> bool:
+    return file in config.skiplist or file.parent in config.skiplist
+
+
+def run_decoder_test(config: TestConfig, file: Path) -> TestResults:
     start_time: int = 0
     end_time: int = 0
     npassed: int = 0
     nfailed: int = 0
     nskipped: int = 0
+    negativetest: bool = False
 
     start_time = time.perf_counter_ns()
-    if file in config.skiplist or file.parent in config.skiplist:
+
+    if is_excluded(config, file):
         nskipped = 1
+        if config.verbose:
+            print(f"{file} is excluded; skipping")
+    elif not file.with_suffix(".json").exists():
+        negativetest = True
     else:
-        # do stuff
-        nskipped = 1
+        result: subprocess.CompletedProcess
+
+        # Run the ELTN text through the decoder
+        if config.verbose:
+            print(f"Starting {config.decoder} ...")
+        with open(file, "r") as f:
+            result = subprocess.run(config.decoder, stdin=f, capture_output=True)
+        if config.verbose:
+            print(f"{config.decoder} returned with status {result.returncode}")
+
+        # Now compare the output of the decoder to the "gold file"
+        if result.returncode != 0:
+            if negativetest:
+                npassed += 1
+            else:
+                nfailed += 1
+        elif negativetest:
+            nfailed += 1
+        else:
+            with open(file.with_suffix(".json")) as f:
+                expected = json.load(f)
+                actual = json.loads(result.stdout)
+
+            if actual == expected or not DeepDiff(actual, expected, ignore_order=True):
+                npassed += 1
+            else:
+                nfailed += 1
+
+        if result.stderr:
+            print(f"{file}: {result.stderr}", file=stderr)
+
     end_time = time.perf_counter_ns()
     return TestResults(
         npassed=npassed,
@@ -90,6 +129,10 @@ def run_test(config: TestConfig, file: Path) -> TestResults:
         nskipped=nskipped,
         tnanosecs=end_time - start_time,
     )
+
+
+def run_encoder_test(config: TestConfig, file: Path) -> TestResults:
+    return TestResults(0, 0, 1, 0)
 
 
 def run_test_suite(
@@ -101,21 +144,61 @@ def run_test_suite(
     if config.show_detail:
         detail = dict()
 
-    for test in config.testdir.rglob("*.eltn"):
-        if config.verbose:
-            print(f"Running {test} ...")
-        result = run_test(config, test)
-        total_result += result
-        if detail is not None:
-            detail[test] = result
-        if config.verbose:
-            if result.nfailed != 0:
-                print(f"TEST FAILED: {test}")
-            elif result.nskipped != 0:
-                print(f"TEST SKIPPED: {test}")
-            print(f"Test complete in {result.tnanosecs} ns.")
+    if not config.skip_decoder:
+        for test in config.testdir.rglob("*.eltn"):
+            if config.verbose:
+                print(f"Running {test} ...")
+            result = run_decoder_test(config, test)
+            total_result += result
+            if detail is not None:
+                detail[test] = result
+            if config.verbose:
+                if result.nfailed != 0:
+                    print(f"TEST FAILED: {test}")
+                elif result.nskipped != 0:
+                    print(f"TEST SKIPPED: {test}")
+                print(f"Test complete in {result.tnanosecs} ns.")
+
+    if not config.skip_encoder:
+        for test in config.testdir.rglob("*.json"):
+            if config.verbose:
+                print(f"Running {test} ...")
+            result = run_encoder_test(config, test)
+            total_result += result
+            if detail is not None:
+                detail[test] = result
+            if config.verbose:
+                if result.nfailed != 0:
+                    print(f"TEST FAILED: {test}")
+                elif result.nskipped != 0:
+                    print(f"TEST SKIPPED: {test}")
+                print(f"Test complete in {result.tnanosecs} ns.")
 
     return total_result, detail
+
+
+def configure_from_toml(toml: Path, config: TestConfig) -> None:
+    toptab: dict
+    configroot: Path = toml.parent.absolute()
+
+    with toml.open("rb") as f:
+        toptab = tomllib.load(f)
+
+    # Files are relative to the directory the config file is in
+    path = toptab.get("path", {})
+    config.testdir = configroot / path.get("root_dir", config.testdir)
+    config.decoder = configroot / path.get("decoder", config.decoder)
+    config.encoder = configroot / path.get("encoder", config.encoder)
+
+    files = toptab.get("tests", {})
+    for p in files.get("skipped", []):
+        config.skiplist.add(configroot / p)
+
+    flags = toptab.get("flags", {})
+    config.verbose = bool(flags.get("verbose", config.verbose))
+    config.show_detail = bool(flags.get("test_table", config.show_detail))
+    config.skip_decoder = bool(flags.get("no_decoder", config.skip_decoder))
+    config.skip_encoder = bool(flags.get("no_encoder", config.skip_encoder))
 
 
 def parse_args() -> TestConfig:
@@ -168,34 +251,25 @@ def parse_args() -> TestConfig:
     parser.add_argument(
         "-E", "--no-encoder", help="Do not perform encoder tests", action="store_true"
     )
+    parser.add_argument(
+        "-g", "--debug", help="Log random details that helps find bugs", action="store_true"
+    )
 
     args = parser.parse_args()
 
     # Process configuration file
-    configpath = args.config
-    configroot = configpath.parent
-    with configpath.open("rb") as f:
-        toptab = tomllib.load(f)
-
-    result.testdir = Path(configroot, toptab.get("path.root_dir", result.testdir))
-    result.decoder = Path(configroot, toptab.get("path.decoder", result.decoder))
-    result.encoder = Path(configroot, toptab.get("path.encoder", result.encoder))
-    for p in toptab.get("tests.skipped", []):
-        result.skiplist.add(Path(configroot, p))
-    result.verbose = bool(toptab.get("flags.verbose", result.verbose))
-    result.show_detail = bool(toptab.get("flags.test_table", result.show_detail))
-    result.skip_decoder = bool(toptab.get("flags.no_decoder", result.skip_decoder))
-    result.skip_encoder = bool(toptab.get("flags.no_encoder", result.skip_encoder))
+    configure_from_toml(args.config, result)
 
     # Apply other arguments to result
+    # Files are relative to the user's current working directory
     if args.root:
-        result.testdir = args.root
+        result.testdir = args.root.absolute()
     if args.decoder:
-        result.decoder = args.decoder
+        result.decoder = args.decoder.absolute()
     if args.encoder:
-        result.encoder = args.encoder
+        result.encoder = args.encoder.absolute()
     if args.exclude:
-        result.skiplist.update(Path(x) for x in args.exclude)
+        result.skiplist.update(Path(x).absolute() for x in args.exclude)
     if args.verbose:
         result.verbose = args.verbose
     if args.test_table:
@@ -204,6 +278,8 @@ def parse_args() -> TestConfig:
         result.skip_decoder = args.no_decoder
     if args.no_encoder:
         result.skip_encoder = args.no_encoder
+    if args.debug:
+        result.debug = args.debug
 
     # Check that all paths exist, and testdir is a directory
     if not result.testdir.is_dir():
@@ -223,6 +299,9 @@ def parse_args() -> TestConfig:
             file=sys.stderr,
         )
         result.skip_encoder = True
+
+    if result.debug:
+        print(result)
 
     return result
 
