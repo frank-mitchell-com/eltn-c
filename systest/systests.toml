@@ -1,0 +1,16 @@
+# Defaults for the testrunner.
+# Uncomment and alter these to change program defaults
+#
+# [path]
+# root_dir = "."
+# decoder = "./eltn-decoder"
+# encoder = "./eltn-encoder"
+#
+# [tests]
+# skipped = [ ]
+#
+# [flags]
+# verbose = false
+# test_table = false
+# no_decoder = false
+# no_encoder = false
