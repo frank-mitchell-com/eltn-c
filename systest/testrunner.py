@@ -39,7 +39,7 @@ class TestConfig:
     decoder: Path = DEFAULT_DIR / executable("eltn-decoder")
     safe_decoder: Path = DEFAULT_DIR / executable("eltn-decoder")
     encoder: Path = DEFAULT_DIR / executable("eltn-encoder")
-    skiplist: set[Path] = field(default_factory=set)
+    excluded: set[Path] = field(default_factory=set)
     verbose: bool = False
     show_detail: bool = False
     skip_encoder: bool = False
@@ -49,50 +49,55 @@ class TestConfig:
 
 @dataclass(slots=True, frozen=True)
 class TestResults:
-    npassed: int = 0
-    nfailed: int = 0
-    nskipped: int = 0
-    tnanosecs: int = 0
+    passed: int = 0
+    failed: int = 0
+    skipped: int = 0
+    nanoseconds: int = 0
 
     def __add__(self, other: "TestResults") -> "TestResults":
         return TestResults(
-            npassed=self.npassed + other.npassed,
-            nfailed=self.nfailed + other.nfailed,
-            nskipped=self.nskipped + other.nskipped,
-            tnanosecs=self.tnanosecs + other.tnanosecs,
+            passed=self.passed + other.passed,
+            failed=self.failed + other.failed,
+            skipped=self.skipped + other.skipped,
+            nanoseconds=self.nanoseconds + other.nanoseconds,
         )
 
     def __str__(self) -> str:
-        if self.npassed + self.nfailed + self.nskipped <= 1:
-            if self.nskipped == 1:
+        if self.passed + self.failed + self.skipped <= 1:
+            if self.skipped == 1:
                 return "SKIPPED"
-            if self.nfailed == 1:
-                return f"FAILED ({self.tnanosecs/1000000:.3f} ms)"
-            return f"PASSED ({self.tnanosecs/1000000:.3f} ms)"
-        return f"{self.npassed} PASSED, {self.nfailed} FAILED, {self.nskipped} SKIPPED ({self.tnanosecs} ns)"
+            if self.failed == 1:
+                return f"FAILED ({self.nanoseconds / 1000000:.3f} ms)"
+            return f"PASSED ({self.nanoseconds / 1000000:.3f} ms)"
+        return (
+            f"{self.passed} PASSED, "
+            f"{self.failed} FAILED, "
+            f"{self.skipped} SKIPPED "
+            f"({self.nanoseconds/1000000:.3f} ms)"
+        )
 
 
 def is_excluded(config: TestConfig, file: Path) -> bool:
-    return file in config.skiplist or file.parent in config.skiplist
+    return file in config.excluded or file.parent in config.excluded
 
 
 def run_decoder_test(config: TestConfig, file: Path) -> TestResults:
     start_time: int
     end_time: int
-    npassed: int = 0
-    nfailed: int = 0
-    nskipped: int = 0
-    negativetest: bool = False
+    passed: int = 0
+    failed: int = 0
+    skipped: int = 0
+    exception_test: bool = False
 
     start_time = time.perf_counter_ns()
 
     if is_excluded(config, file):
-        nskipped = 1
+        skipped = 1
         if config.verbose:
             print(f"{file} is excluded; skipping")
     else:
         if not file.with_suffix(".json").exists():
-            negativetest = True
+            exception_test = True
 
         result: subprocess.CompletedProcess
 
@@ -108,31 +113,31 @@ def run_decoder_test(config: TestConfig, file: Path) -> TestResults:
 
         # Now compare the output of the decoder to the "gold file"
         if result.returncode != 0:
-            if negativetest:
-                npassed += 1
+            if exception_test:
+                passed += 1
             else:
-                nfailed += 1
-        elif negativetest:
-            nfailed += 1
+                failed += 1
+        elif exception_test:
+            failed += 1
         else:
             with open(file.with_suffix(".json")) as f:
                 expected = json.load(f)
                 actual = json.loads(result.stdout)
 
             if actual == expected or not DeepDiff(actual, expected, ignore_order=True):
-                npassed += 1
+                passed += 1
             else:
-                nfailed += 1
+                failed += 1
 
         if result.stderr:
             print(f"{file}: {result.stderr}", file=sys.stderr)
 
     end_time = time.perf_counter_ns()
     return TestResults(
-        npassed=npassed,
-        nfailed=nfailed,
-        nskipped=nskipped,
-        tnanosecs=end_time - start_time,
+        passed=passed,
+        failed=failed,
+        skipped=skipped,
+        nanoseconds=end_time - start_time,
     )
 
 
@@ -156,11 +161,11 @@ def run_tests(
         if detail is not None:
             detail[test] = result
         if config.verbose:
-            if result.nfailed != 0:
+            if result.failed != 0:
                 print(f"TEST FAILED: {test}")
-            elif result.nskipped != 0:
+            elif result.skipped != 0:
                 print(f"TEST SKIPPED: {test}")
-            print(f"Test complete in {result.tnanosecs} ns.")
+            print(f"Test complete in {result.nanoseconds} ns.")
     return total_result
 
 
@@ -182,23 +187,28 @@ def run_test_suite(
 
 
 def configure_from_toml(toml: Path, config: TestConfig) -> None:
-    toptab: dict
-    configroot: Path = toml.parent.absolute()
+    """
+    Overlay the configuration parameters in a TOML file onto `config`.
+    :param toml: the TOML configuration file
+    :param config: the Test Runner's configuration
+    """
+    toml_table: dict
+    toml_root: Path = toml.parent.absolute()
 
     with toml.open("rb") as f:
-        toptab = tomllib.load(f)
+        toml_table = tomllib.load(f)
 
     # Files are relative to the directory the config file is in
-    path = toptab.get("path", {})
-    config.testdir = configroot / path.get("root_dir", config.testdir)
-    config.decoder = configroot / path.get("decoder", config.decoder)
-    config.encoder = configroot / path.get("encoder", config.encoder)
+    path = toml_table.get("path", {})
+    config.testdir = toml_root / path.get("root_dir", config.testdir)
+    config.decoder = toml_root / path.get("decoder", config.decoder)
+    config.encoder = toml_root / path.get("encoder", config.encoder)
 
-    files = toptab.get("tests", {})
+    files = toml_table.get("tests", {})
     for p in files.get("skipped", []):
-        config.skiplist.add(configroot / p)
+        config.excluded.add(toml_root / p)
 
-    flags = toptab.get("flags", {})
+    flags = toml_table.get("flags", {})
     config.verbose = bool(flags.get("verbose", config.verbose))
     config.show_detail = bool(flags.get("test_table", config.show_detail))
     config.skip_decoder = bool(flags.get("no_decoder", config.skip_decoder))
@@ -206,7 +216,7 @@ def configure_from_toml(toml: Path, config: TestConfig) -> None:
 
 
 def parse_args() -> TestConfig:
-    result = TestConfig()
+    result: TestConfig = TestConfig()
 
     # Process command-line arguments
     parser = argparse.ArgumentParser(
@@ -276,7 +286,7 @@ def parse_args() -> TestConfig:
     if args.encoder:
         result.encoder = args.encoder.absolute()
     if args.exclude:
-        result.skiplist.update(Path(x).absolute() for x in args.exclude)
+        result.excluded.update(Path(x).absolute() for x in args.exclude)
     if args.verbose:
         result.verbose = args.verbose
     if args.test_table:
@@ -333,17 +343,17 @@ def main() -> None:
     # Print the summary reports
     print(
         f"Tests Complete in {(end_time - start_time) / 1000000000:.3f}s "
-        f"({results.tnanosecs/1000000000:.3f}s in tests); "
-        f"{results.npassed} passed, "
-        f"{results.nfailed} failed, "
-        f"{results.nskipped} skipped."
+        f"({results.nanoseconds / 1000000000:.3f}s in tests); "
+        f"{results.passed} passed, "
+        f"{results.failed} failed, "
+        f"{results.skipped} skipped."
     )
 
     # If detail available, print table of detailed reports
     if detail is not None:
         print(tabulate.tabulate(detail.items(), headers=("Test", "Results")))
 
-    sys.exit(results.nfailed)
+    sys.exit(results.failed)
 
 
 if __name__ == "__main__":
