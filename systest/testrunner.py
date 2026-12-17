@@ -32,14 +32,14 @@
 
 from __future__ import annotations
 
-from typing import Any
-
+from deepdiff import DeepDiff
 from deepdiff.diff import DeepDiff
-import tabulate
+from tabulate import tabulate
 
 from dataclasses import dataclass, field
 from pathlib import Path
 from collections.abc import Callable
+from typing import Any, IO
 import argparse
 import json
 import platform
@@ -52,6 +52,11 @@ DEFAULT_DIR = Path(__file__).resolve().parent
 
 
 def executable(name: str):
+    """
+    Derive a platform-independent executable name from a base name.
+    :param name: A base name for the executable
+    :return: A name appropriate for this platform
+    """
     if platform.system() == "Windows":
         return name + ".exe"
     return name
@@ -59,6 +64,12 @@ def executable(name: str):
 
 @dataclass(kw_only=True)
 class TestConfig:
+    """
+    Parameters passed into every test providing paths, flags,
+    and sets of excluded files.  The default suits the current
+    file system configuration.
+    """
+
     test_dir: Path = DEFAULT_DIR
     decoder: Path = DEFAULT_DIR / executable("eltn-decoder")
     safe_decoder: Path = DEFAULT_DIR / executable("eltn-decoder")
@@ -73,12 +84,20 @@ class TestConfig:
 
 @dataclass(slots=True, frozen=True, kw_only=True)
 class TestResults:
+    """
+    A record of passed, failed, and skipped test runs, and
+    the total time they all took.
+    """
+
     passed: int = 0
     failed: int = 0
     skipped: int = 0
     nanoseconds: int = 0
 
     def __post_init__(self):
+        """
+        Neither a count nor a time should be negative.
+        """
         if self.passed < 0:
             raise ValueError
         if self.failed < 0:
@@ -89,6 +108,11 @@ class TestResults:
             raise ValueError
 
     def __add__(self, other: TestResults) -> TestResults:
+        """
+        Add this result to another result.
+        :param other: another TestResults
+        :return: a new combined TestTesults
+        """
         return TestResults(
             passed=self.passed + other.passed,
             failed=self.failed + other.failed,
@@ -97,6 +121,12 @@ class TestResults:
         )
 
     def __str__(self) -> str:
+        """
+        A short text representation describing the contents.
+        A single run states its status and time in milliseconds;
+        multiple runs show counts for all three statuses.
+        :return: Abbreviated description of contents
+        """
         if self.passed == 0 and self.failed == 0 and self.skipped == 0:
             return "NO TEST"
         if self.passed + self.failed + self.skipped == 1:
@@ -113,17 +143,29 @@ class TestResults:
         )
 
 
-def is_excluded(config: TestConfig, file: Path) -> bool:
-    return file in config.excluded or file.parent in config.excluded
+def is_excluded(config: TestConfig, test: Path) -> bool:
+    """
+    Whether the test should be excluded from this run.
+    :param config: Configuration for this current test run
+    :param test: Path to a test file
+    :return: True iff this test should not run
+    """
+    return test in config.excluded or test.parent in config.excluded
 
 
 def run_decoder_test(config: TestConfig, test: Path) -> TestResults:
-    start_time: int
+    """
+    Run the ELTN decoder program and verity its output..
+    :param config: The configuration for the current run
+    :param test: The path to the ELTN test file
+    :return: TestResults for a single test run
+    """
     exception_test: bool = False
     process: subprocess.CompletedProcess
 
-    start_time = time.perf_counter_ns()
+    start_time: int = time.perf_counter_ns()
 
+    # find the JSON file describing the expected output
     gold_file = test.with_suffix(".json")
     if not gold_file.exists():
         exception_test = True
@@ -131,29 +173,45 @@ def run_decoder_test(config: TestConfig, test: Path) -> TestResults:
     # Run the ELTN text through the decoder
     process = run_executable(config.decoder, test, config.verbose)
 
-    # Now compare the output of the decoder to the "gold file"
+    # In an exception test we want the program to fail
     if exception_test:
         if process.returncode != 0:
             return report_success(start_time)
         else:
             return report_and_log_failure(test, process, start_time)
 
+    # If program terminates with a nonzero status, the test failed
     if process.returncode != 0:
         return report_and_log_failure(test, process, start_time)
 
-    return verify_json_files(gold_file, process.stdout, start_time)
+    # Now compare the output of the decoder to the "gold file"
+    return verify_json_files(gold_file, process.stdout, start_time, config.debug)
 
 
-def verify_json_files(gold_file: Path, json_text: Any, start_time: int) -> TestResults:
+def verify_json_files(
+    json_file: Path, json_text: Any, start_time: int, debug: bool = False
+) -> TestResults:
+    """
+    Compare contents at `json_file` with those in `json_text`, and generate TestResults.
+    `start_time` is the time in nanoseconds when the test began; `debug` enables debugging
+    information.
+    :rtype: TestResults
+    :param: json_file: Path to the json file
+    :param: json_text: Content of the json output
+    :param: start_time: Time in nanoseconds when the test started
+    :param: debug: flag to log debugging information
+    """
     expected: Any
     actual: Any
-    with open(gold_file) as f:
-        expected: Any = json.load(f)
-        actual: Any = json.loads(json_text)
+    with open(json_file) as f:
+        expected = json.load(f)
+        actual = json.loads(json_text)
 
     if actual != expected:
-        diff = DeepDiff(actual, expected, ignore_order=True)
+        diff: dict = DeepDiff(expected, actual, ignore_order=True)
         if diff:
+            if debug:
+                print(f"{json_file}: {diff}", file=sys.stderr)
             return report_failure(start_time)
 
     return report_success(start_time)
@@ -162,6 +220,14 @@ def verify_json_files(gold_file: Path, json_text: Any, start_time: int) -> TestR
 def report_and_log_failure(
     test: Path, process: subprocess.CompletedProcess, start_time: int
 ) -> TestResults:
+    """
+    Create Test Results for a single failure, and log the process's
+    output to stderr.
+    :param test: the file containing the test data
+    :param process: the recently ended process
+    :param start_time: the start time of the test
+    :return: TestResults for a single failure
+    """
     end_time: int = time.perf_counter_ns()
     if process.stderr:
         print(f"{test}: {process.stderr}", file=sys.stderr)
@@ -169,22 +235,38 @@ def report_and_log_failure(
 
 
 def report_failure(start_time: int) -> TestResults:
+    """
+    Report a test failure.
+    :param start_time: Time in nanoseconds when the test began
+    :return: A TestResults object
+    """
     end_time = time.perf_counter_ns()
     return TestResults(failed=1, nanoseconds=end_time - start_time)
 
 
 def report_success(start_time: int) -> TestResults:
+    """
+    Report a test success.
+    :param start_time: The time in nanoseconds when the test began
+    :return: A TestResults object
+    """
     end_time = time.perf_counter_ns()
     return TestResults(passed=1, nanoseconds=end_time - start_time)
 
 
 def run_encoder_test(config: TestConfig, test: Path) -> TestResults:
-    start_time: int
-    end_time: int
+    """
+    Run a test of the JSON to ELTN encoder program and verify the results.
+    Verification requires running the output through a "safe" ELTN to JSON
+    encoder and comparing the results to the original file.
+    :param config: The configuration for the current run
+    :param test: The path to the JSON test file
+    :return: TestResults for a single test run
+    """
     eltn_process: subprocess.CompletedProcess
     json_process: subprocess.CompletedProcess
 
-    start_time = time.perf_counter_ns()
+    start_time: int = time.perf_counter_ns()
 
     # Run the JSON test through the encoder
     eltn_process = run_executable(config.encoder, test, config.verbose)
@@ -201,39 +283,53 @@ def run_encoder_test(config: TestConfig, test: Path) -> TestResults:
         return report_and_log_failure(test, json_process, start_time)
 
     # Compare the re-decoded JSON to the original
-    return verify_json_files(test, json_process.stdout, start_time)
+    return verify_json_files(test, json_process.stdout, start_time, config.debug)
 
 
 def run_executable2(
-    executable: Path, input, verbose: bool
+    program: Path, input_text: IO[Any], verbose: bool
 ) -> subprocess.CompletedProcess:
+    """
+    Run a program whose input was gathered from a previous process.
+    :param program: The path to the program to run
+    :param input_text: The input from the previous process
+    :param verbose: Whether to print messages to the console
+    :return: A CompletedProcess object
+    """
     process: subprocess.CompletedProcess
     if verbose:
-        print(f"Starting {executable} ...")
+        print(f"Starting {program} ...")
     process = subprocess.run(
-        executable,
-        stdin=input,
+        program,
+        stdin=input_text,
         capture_output=True,
         text=True,
         encoding="UTF-8",
     )
     if verbose:
-        print(f"{executable} returned with status {process.returncode}")
+        print(f"{program} returned with status {process.returncode}")
     return process
 
 
 def run_executable(
-    executable: Path, test: Path, verbose: bool
+    program: Path, input_file: Path, verbose: bool
 ) -> subprocess.CompletedProcess:
+    """
+    Run a program whose input is read from a file.
+    :param program: The path to the program to run
+    :param input_file: The file provided to stdin
+    :param verbose: Whether to print messages to the console
+    :return: A CompletedProcess object
+    """
     process: subprocess.CompletedProcess
     if verbose:
-        print(f"Starting {executable} ...")
-    with open(test, "r") as f:
+        print(f"Starting {program} ...")
+    with open(input_file, "r") as f:
         process = subprocess.run(
-            executable, stdin=f, capture_output=True, text=True, encoding="UTF-8"
+            program, stdin=f, capture_output=True, text=True, encoding="UTF-8"
         )
     if verbose:
-        print(f"{executable} returned with status {process.returncode}")
+        print(f"{program} returned with status {process.returncode}")
     return process
 
 
@@ -241,8 +337,16 @@ def run_tests(
     config: TestConfig,
     glob: str,
     runner: Callable[[TestConfig, Path], TestResults],
-    detail: dict[Path, TestResults] | None,
+    detail: dict[Path, TestResults] | None = None,
 ) -> TestResults:
+    """
+    Run a collection of tests using a given test runner function.
+    :param config: Configuration object for the current run
+    :param glob: The pattern denoting the test files to run
+    :param runner: The function that runs test files
+    :param detail: An optional mapping of tests to results
+    :return: Aggregated TestResults for all tests
+    """
     total_result: TestResults = TestResults()
 
     for test in config.test_dir.rglob(glob):
@@ -273,6 +377,12 @@ def run_tests(
 def run_test_suite(
     config: TestConfig,
 ) -> tuple[TestResults, dict[Path, TestResults] | None]:
+    """
+    Run a suite of all tests the test runner can find, less
+    any explicitly excluded by path.
+    :param config: The configuration object for the current run
+    :return: The aggregated test results and an optional mapping of tests to results
+    """
     total_result: TestResults = TestResults()
     detail: dict[Path, TestResults] | None = None
 
@@ -287,11 +397,11 @@ def run_test_suite(
     return total_result, detail
 
 
-def configure_from_toml(toml: Path, config: TestConfig) -> None:
+def configure_from_toml(config: TestConfig, toml: Path) -> None:
     """
     Overlay the configuration parameters in a TOML file onto `config`.
-    :param toml: the TOML configuration file
     :param config: the Test Runner's configuration
+    :param toml: the TOML configuration file
     """
     toml_table: dict
     toml_root: Path = toml.parent.absolute()
@@ -307,7 +417,7 @@ def configure_from_toml(toml: Path, config: TestConfig) -> None:
 
     files = toml_table.get("tests", {})
     for p in files.get("skipped", []):
-        config.excluded.add(toml_root / p)
+        config.excluded.add(config.test_dir / p)
 
     flags = toml_table.get("flags", {})
     config.verbose = bool(flags.get("verbose", config.verbose))
@@ -317,6 +427,10 @@ def configure_from_toml(toml: Path, config: TestConfig) -> None:
 
 
 def parse_args() -> TestConfig:
+    """
+    Parse command-line arguments to derive a TestConfig object.
+    :return: the TestConfig object
+    """
     result: TestConfig = TestConfig()
 
     # Process command-line arguments
@@ -376,7 +490,7 @@ def parse_args() -> TestConfig:
     args = parser.parse_args()
 
     # Process configuration file
-    configure_from_toml(args.config, result)
+    configure_from_toml(result, args.config)
 
     # Apply other arguments to result
     # Files are relative to the user's current working directory
@@ -387,7 +501,7 @@ def parse_args() -> TestConfig:
     if args.encoder:
         result.encoder = args.encoder.absolute()
     if args.exclude:
-        result.excluded.update(Path(x).absolute() for x in args.exclude)
+        result.excluded.update((result.test_dir / x) for x in args.exclude)
     if args.verbose:
         result.verbose = args.verbose
     if args.test_table:
@@ -406,25 +520,31 @@ def parse_args() -> TestConfig:
 
     if not (result.skip_decoder or result.decoder.exists()):
         print(
-            f"{result.encoder} not found;\n--> disabling ELTN -> JSON tests.",
+            f"{result.encoder} not found;\n--> disabling ELTN => JSON tests.",
             file=sys.stderr,
         )
         result.skip_decoder = True
 
     if not (result.skip_encoder or result.encoder.exists()):
         print(
-            f"{result.encoder} not found;\n--> disabling JSON -> ELTN tests.",
+            f"{result.encoder} not found;\n--> disabling JSON => ELTN tests.",
             file=sys.stderr,
         )
         result.skip_encoder = True
 
     if result.debug:
-        print(result)
+        print(result, file=sys.stderr)
 
     return result
 
 
 def main() -> None:
+    """
+    The main program: parses command-line args, runs a test suite
+    based on the resulting configuration, and prints results to
+    the console.
+    :return: nothing
+    """
     config: TestConfig
     results: TestResults
     detail: dict[Path, TestResults] | None
@@ -443,8 +563,8 @@ def main() -> None:
 
     # Print the summary reports
     print(
-        f"Tests Complete in {(end_time - start_time) / 1000000000:.3f}s "
-        f"({results.nanoseconds / 1000000000:.3f}s in tests); "
+        f"Tests Complete in {(end_time - start_time) / 1000000000:.4f}s "
+        f"({results.nanoseconds / 1000000000:.4f}s in tests); "
         f"{results.passed} passed, "
         f"{results.failed} failed, "
         f"{results.skipped} skipped."
@@ -452,7 +572,7 @@ def main() -> None:
 
     # If detail available, print table of detailed reports
     if detail is not None:
-        print(tabulate.tabulate(detail.items(), headers=("Test", "Results")))
+        print(tabulate(sorted(detail.items()), headers=("Test", "Results")))
 
     sys.exit(results.failed)
 
