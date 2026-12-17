@@ -15,6 +15,7 @@ import tabulate
 
 from dataclasses import dataclass, field
 from pathlib import Path
+from collections.abc import Callable
 import argparse
 import json
 import platform
@@ -36,6 +37,7 @@ def executable(name: str):
 class TestConfig:
     testdir: Path = DEFAULT_DIR
     decoder: Path = DEFAULT_DIR / executable("eltn-decoder")
+    safe_decoder: Path = DEFAULT_DIR / executable("eltn-decoder")
     encoder: Path = DEFAULT_DIR / executable("eltn-encoder")
     skiplist: set[Path] = field(default_factory=set)
     verbose: bool = False
@@ -65,8 +67,8 @@ class TestResults:
             if self.nskipped == 1:
                 return "SKIPPED"
             if self.nfailed == 1:
-                return f"FAILED ({self.tnanosecs} ns)"
-            return f"PASSED ({self.tnanosecs} ns)"
+                return f"FAILED ({self.tnanosecs/1000000:.3f} ms)"
+            return f"PASSED ({self.tnanosecs/1000000:.3f} ms)"
         return f"{self.npassed} PASSED, {self.nfailed} FAILED, {self.nskipped} SKIPPED ({self.tnanosecs} ns)"
 
 
@@ -138,6 +140,30 @@ def run_encoder_test(config: TestConfig, file: Path) -> TestResults:
     return TestResults(0, 0, 1, 0)
 
 
+def run_tests(
+    config: TestConfig,
+    glob: str,
+    runner: Callable[[TestConfig, Path], TestResults],
+    detail: dict[Path, TestResults] | None,
+) -> TestResults:
+    total_result: TestResults = TestResults()
+
+    for test in config.testdir.rglob(glob):
+        if config.verbose:
+            print(f"Running {test} ...")
+        result = runner(config, test)
+        total_result += result
+        if detail is not None:
+            detail[test] = result
+        if config.verbose:
+            if result.nfailed != 0:
+                print(f"TEST FAILED: {test}")
+            elif result.nskipped != 0:
+                print(f"TEST SKIPPED: {test}")
+            print(f"Test complete in {result.tnanosecs} ns.")
+    return total_result
+
+
 def run_test_suite(
     config: TestConfig,
 ) -> tuple[TestResults, dict[Path, TestResults] | None]:
@@ -148,34 +174,9 @@ def run_test_suite(
         detail = dict()
 
     if not config.skip_decoder:
-        for test in config.testdir.rglob("*.eltn"):
-            if config.verbose:
-                print(f"Running {test} ...")
-            result = run_decoder_test(config, test)
-            total_result += result
-            if detail is not None:
-                detail[test] = result
-            if config.verbose:
-                if result.nfailed != 0:
-                    print(f"TEST FAILED: {test}")
-                elif result.nskipped != 0:
-                    print(f"TEST SKIPPED: {test}")
-                print(f"Test complete in {result.tnanosecs} ns.")
-
+        total_result += run_tests(config, "*.eltn", run_decoder_test, detail)
     if not config.skip_encoder:
-        for test in config.testdir.rglob("*.json"):
-            if config.verbose:
-                print(f"Running {test} ...")
-            result = run_encoder_test(config, test)
-            total_result += result
-            if detail is not None:
-                detail[test] = result
-            if config.verbose:
-                if result.nfailed != 0:
-                    print(f"TEST FAILED: {test}")
-                elif result.nskipped != 0:
-                    print(f"TEST SKIPPED: {test}")
-                print(f"Test complete in {result.tnanosecs} ns.")
+        total_result += run_tests(config, "*.json", run_encoder_test, detail)
 
     return total_result, detail
 
@@ -316,16 +317,23 @@ def main() -> None:
     config: TestConfig
     results: TestResults
     detail: dict[Path, TestResults] | None
+    start_time: int
+    end_time: int
 
     # Modify the config based on command-line args
     config = parse_args()
 
     # Run test suite
+    start_time = time.perf_counter_ns()
+
     results, detail = run_test_suite(config)
+
+    end_time = time.perf_counter_ns()
 
     # Print the summary reports
     print(
-        f"Tests Complete in {results.tnanosecs/1000000000} seconds; "
+        f"Tests Complete in {(end_time - start_time) / 1000000000:.3f}s "
+        f"({results.tnanosecs/1000000000:.3f}s in tests); "
         f"{results.npassed} passed, "
         f"{results.nfailed} failed, "
         f"{results.nskipped} skipped."
