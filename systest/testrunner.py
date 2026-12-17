@@ -32,6 +32,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from deepdiff.diff import DeepDiff
 import tabulate
 
@@ -117,9 +119,6 @@ def is_excluded(config: TestConfig, file: Path) -> bool:
 
 def run_decoder_test(config: TestConfig, test: Path) -> TestResults:
     start_time: int
-    end_time: int
-    passed: int = 0
-    failed: int = 0
     exception_test: bool = False
     process: subprocess.CompletedProcess
 
@@ -130,42 +129,53 @@ def run_decoder_test(config: TestConfig, test: Path) -> TestResults:
         exception_test = True
 
     # Run the ELTN text through the decoder
-    if config.verbose:
-        print(f"Starting {config.decoder} ...")
-    with open(test, "r") as f:
-        process = subprocess.run(
-            config.decoder, stdin=f, capture_output=True, text=True, encoding="UTF-8"
-        )
-    if config.verbose:
-        print(f"{config.decoder} returned with status {process.returncode}")
+    process = run_executable(config.decoder, test, config.verbose)
 
     # Now compare the output of the decoder to the "gold file"
+    if exception_test:
+        if process.returncode != 0:
+            return report_success(start_time)
+        else:
+            return report_and_log_failure(test, process, start_time)
+
     if process.returncode != 0:
-        if exception_test:
-            passed += 1
-        else:
-            failed += 1
-    elif exception_test:
-        failed += 1
-    else:
-        with open(gold_file) as f:
-            expected = json.load(f)
-            actual = json.loads(process.stdout)
+        return report_and_log_failure(test, process, start_time)
 
-        if actual == expected or not DeepDiff(actual, expected, ignore_order=True):
-            passed += 1
-        else:
-            failed += 1
+    return verify_json_files(gold_file, process.stdout, start_time)
 
+
+def verify_json_files(gold_file: Path, json_text: Any, start_time: int) -> TestResults:
+    expected: Any
+    actual: Any
+    with open(gold_file) as f:
+        expected: Any = json.load(f)
+        actual: Any = json.loads(json_text)
+
+    if actual != expected:
+        diff = DeepDiff(actual, expected, ignore_order=True)
+        if diff:
+            return report_failure(start_time)
+
+    return report_success(start_time)
+
+
+def report_and_log_failure(
+    test: Path, process: subprocess.CompletedProcess, start_time: int
+) -> TestResults:
+    end_time: int = time.perf_counter_ns()
     if process.stderr:
         print(f"{test}: {process.stderr}", file=sys.stderr)
+    return TestResults(failed=1, nanoseconds=end_time - start_time)
 
+
+def report_failure(start_time: int) -> TestResults:
     end_time = time.perf_counter_ns()
-    return TestResults(
-        passed=passed,
-        failed=failed,
-        nanoseconds=end_time - start_time,
-    )
+    return TestResults(failed=1, nanoseconds=end_time - start_time)
+
+
+def report_success(start_time: int) -> TestResults:
+    end_time = time.perf_counter_ns()
+    return TestResults(passed=1, nanoseconds=end_time - start_time)
 
 
 def run_encoder_test(config: TestConfig, test: Path) -> TestResults:
@@ -177,55 +187,54 @@ def run_encoder_test(config: TestConfig, test: Path) -> TestResults:
     start_time = time.perf_counter_ns()
 
     # Run the JSON test through the encoder
-    if config.verbose:
-        print(f"Starting {config.encoder} ...")
-    with open(test, "r") as f:
-        eltn_process = subprocess.run(
-            config.encoder, stdin=f, capture_output=True, text=True, encoding="UTF-8"
-        )
-    if config.verbose:
-        print(f"{config.encoder} returned with status {eltn_process.returncode}")
+    eltn_process = run_executable(config.encoder, test, config.verbose)
 
     if eltn_process.returncode != 0:
-        return report_failure(eltn_process, start_time, test)
+        return report_and_log_failure(test, eltn_process, start_time)
 
-    # Run the encoded ELTN through the "safe" decoder
-    if config.verbose:
-        print(f"Starting {config.safe_decoder} ...")
+    # Run the encoded ELTN through the "safe" executable
+    json_process = run_executable2(
+        config.safe_decoder, eltn_process.stdout, config.verbose
+    )
 
-    json_process = subprocess.run(
-        config.safe_decoder,
-        stdin=eltn_process.stdout,
+    if json_process.returncode != 0:
+        return report_and_log_failure(test, json_process, start_time)
+
+    # Compare the re-decoded JSON to the original
+    return verify_json_files(test, json_process.stdout, start_time)
+
+
+def run_executable2(
+    executable: Path, input, verbose: bool
+) -> subprocess.CompletedProcess:
+    process: subprocess.CompletedProcess
+    if verbose:
+        print(f"Starting {executable} ...")
+    process = subprocess.run(
+        executable,
+        stdin=input,
         capture_output=True,
         text=True,
         encoding="UTF-8",
     )
-    if config.verbose:
-        print(f"{config.safe_decoder} returned with status {json_process.returncode}")
-
-    if json_process.returncode != 0:
-        return report_failure(json_process, start_time, test)
-
-    # Compare the re-decoded JSON to the original
-    with open(test) as f:
-        expected = json.load(f)
-        actual = json.loads(json_process.stdout)
-
-    if actual != expected or DeepDiff(actual, expected, ignore_order=True):
-        end_time = time.perf_counter_ns()
-        return TestResults(failed=1, nanoseconds=end_time - start_time)
-
-    end_time = time.perf_counter_ns()
-    return TestResults(passed=1, nanoseconds=end_time - start_time)
+    if verbose:
+        print(f"{executable} returned with status {process.returncode}")
+    return process
 
 
-def report_failure(
-    process: subprocess.CompletedProcess, start_time: int, test: Path
-) -> TestResults:
-    end_time: int = time.perf_counter_ns()
-    if process.stderr:
-        print(f"{test}: {process.stderr}", file=sys.stderr)
-    return TestResults(failed=1, nanoseconds=end_time - start_time)
+def run_executable(
+    executable: Path, test: Path, verbose: bool
+) -> subprocess.CompletedProcess:
+    process: subprocess.CompletedProcess
+    if verbose:
+        print(f"Starting {executable} ...")
+    with open(test, "r") as f:
+        process = subprocess.run(
+            executable, stdin=f, capture_output=True, text=True, encoding="UTF-8"
+        )
+    if verbose:
+        print(f"{executable} returned with status {process.returncode}")
+    return process
 
 
 def run_tests(
@@ -257,8 +266,6 @@ def run_tests(
         if config.verbose:
             if result.failed != 0:
                 print(f"TEST FAILED: {test}")
-            elif result.skipped != 0:
-                print(f"TEST SKIPPED: {test}")
             print(f"Test complete in {result.nanoseconds} ns.")
     return total_result
 
