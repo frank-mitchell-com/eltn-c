@@ -54,24 +54,28 @@ environments, and platforms are currently unsupported.
 
   - It's not certain that we *need* to support `tcc`.
 
+### Testing Environment
+
+In addition to unit tests created during development, the project has added
+a framework for "system tests" in the `systest` directory.  See
+`doc/testrunner.md` for a long explanation of how it works.
+
+Short explanation:
+- Small programs use the ELTN_Parser to parse ELTN and emit a ponderous
+  JSON document, and ELTN_Emitter parses the JSON documents to emit ELTN.
+- Directories and files in `systest` represent documents for the ELTN
+  parser to (attempt to) parse, and JSON files representing their correctly
+  parsed forms.
+- A Python script `testrunner.py` runs the ELTN Decoder and/or ELTN Encoder
+  over each of these files to verify that the parser is correct and the
+  emitter only produces valid ELTN.
+
+As yet there are few system tests, but we will be adding many soon.
+We will add to the Unit Tests as well, to drill down in fine detail on
+the bugs we discover in the System Tests.
+
 
 ## 0.1.0
-
-### (ALPHA) Priority: Simple Integration Tests
-
-- Structure for integration ("system") tests
-  - **Parser:**
-    - read expected event table from file
-    - read ELTN from files
-    - compare actual ELTN events to event table, flag differences
-  - **Emitter:**
-    - read specifications from files
-    - emit text based on specification
-    - compare emitted text to "gold file
-  - **General:**
-    - Integration tests may be marked as "skipped" if they address a bug
-      not yet fixed.
-    - Summary lists tests Passed, Failed, and Skipped.
 
 ### (BETA) Priority: Write Integration Tests
 

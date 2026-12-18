@@ -87,13 +87,11 @@ Testing
   - strings!
 
 - System tests (in `systest`?)
-  - parse event file, compare values
-  - replicate simple unit tests
   - progressively harder docs
   - compile test drivers for various compiler/environment/O.S. combinations
     1. Posix
-       - GCC/Linux/Intel
-       - Clang/Linux/Intel
+       - ~~GCC/Linux/Intel~~
+       - ~~Clang/Linux/Intel~~
        - {GCC,Clang}/{NetBSD,...}/{Intel,...}
        - TCC/Linux/Intel?
     2. Windows
