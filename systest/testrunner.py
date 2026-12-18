@@ -32,20 +32,20 @@
 
 from __future__ import annotations
 
-from deepdiff import DeepDiff
 from deepdiff.diff import DeepDiff
 from tabulate import tabulate
 
 from dataclasses import dataclass, field
 from pathlib import Path
 from collections.abc import Callable
-from typing import Any, IO
+from typing import Any
 import argparse
 import json
 import platform
 import sys
 import subprocess
 import time
+import tempfile
 import tomllib
 
 DEFAULT_DIR = Path(__file__).resolve().parent
@@ -287,7 +287,7 @@ def run_encoder_test(config: TestConfig, test: Path) -> TestResults:
 
 
 def run_executable2(
-    program: Path, input_text: IO[Any], verbose: bool
+    program: Path, input_text: str, verbose: bool
 ) -> subprocess.CompletedProcess:
     """
     Run a program whose input was gathered from a previous process.
@@ -297,15 +297,24 @@ def run_executable2(
     :return: A CompletedProcess object
     """
     process: subprocess.CompletedProcess
+
     if verbose:
         print(f"Starting {program} ...")
+
+    fp = tempfile.TemporaryFile()
+    fp.write(input_text.encode())
+    fp.seek(0)
+
     process = subprocess.run(
         program,
-        stdin=input_text,
+        stdin=fp,
         capture_output=True,
         text=True,
         encoding="UTF-8",
     )
+
+    fp.close()
+
     if verbose:
         print(f"{program} returned with status {process.returncode}")
     return process
