@@ -1,0 +1,166 @@
+{
+  "type": "def-table",
+  "value": [
+    {
+      "key": {
+        "type": "string",
+        "value": "package"
+      },
+      "value": {
+        "type": "string",
+        "value": "lmathx54"
+      }
+    },
+    {
+      "key": {
+        "type": "string",
+        "value": "version"
+      },
+      "value": {
+        "type": "string",
+        "value": "%TAG%"
+      }
+    },
+    {
+      "key": {
+        "type": "string",
+        "value": "source"
+      },
+      "value": {
+        "type": "table",
+        "value": [
+          {
+            "key": {
+              "type": "string",
+              "value": "url"
+            },
+            "value": {
+              "type": "string",
+              "value": "git+https://github.com/frank-mitchell-com/lmathx54.git"
+            }
+          },
+          {
+            "key": {
+              "type": "string",
+              "value": "tag"
+            },
+            "value": {
+              "type": "string",
+              "value": "%TAG%"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "key": {
+        "type": "string",
+        "value": "description"
+      },
+      "value": {
+        "type": "table",
+        "value": [
+          {
+            "key": {
+              "type": "string",
+              "value": "summary"
+            },
+            "value": {
+              "type": "string",
+              "value": "C99 extensions for the math library"
+            }
+          },
+          {
+            "key": {
+              "type": "string",
+              "value": "detailed"
+            },
+            "value": {
+              "type": "string",
+              "value": "      An extension of the Lua math library with the functions\n      available in C99, updated for Lua 5.4 and beyond.\n\n      Based on the original LMATHX package by Luiz Henrique de Figueiredo.\n   "
+            }
+          },
+          {
+            "key": {
+              "type": "string",
+              "value": "homepage"
+            },
+            "value": {
+              "type": "string",
+              "value": "https://github.com/frank-mitchell-com/lmathx54"
+            }
+          },
+          {
+            "key": {
+              "type": "string",
+              "value": "license"
+            },
+            "value": {
+              "type": "string",
+              "value": "Public domain"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "key": {
+        "type": "string",
+        "value": "dependencies"
+      },
+      "value": {
+        "type": "table",
+        "value": [
+          {
+            "value": {
+              "type": "string",
+              "value": "lua >= 5.4"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "key": {
+        "type": "string",
+        "value": "build"
+      },
+      "value": {
+        "type": "table",
+        "value": [
+          {
+            "key": {
+              "type": "string",
+              "value": "type"
+            },
+            "value": {
+              "type": "string",
+              "value": "builtin"
+            }
+          },
+          {
+            "key": {
+              "type": "string",
+              "value": "modules"
+            },
+            "value": {
+              "type": "table",
+              "value": [
+                {
+                  "key": {
+                    "type": "string",
+                    "value": "mathx"
+                  },
+                  "value": {
+                    "type": "string",
+                    "value": "src/lmathx.c"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

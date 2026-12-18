@@ -1,0 +1,26 @@
+package="lmathx54"
+version="%TAG%"
+source = {
+   url = "git+https://github.com/frank-mitchell-com/lmathx54.git",
+   tag = "%TAG%",
+}
+description = {
+   summary = "C99 extensions for the math library",
+   detailed = [[
+      An extension of the Lua math library with the functions
+      available in C99, updated for Lua 5.4 and beyond.
+
+      Based on the original LMATHX package by Luiz Henrique de Figueiredo.
+   ]],
+   homepage = "https://github.com/frank-mitchell-com/lmathx54",
+   license = "Public domain",
+}
+dependencies = {
+   "lua >= 5.4",
+}
+build = {
+   type = "builtin",
+   modules = {
+      mathx = "src/lmathx.c"
+   }
+}
