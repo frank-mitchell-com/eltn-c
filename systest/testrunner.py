@@ -32,21 +32,21 @@
 
 from __future__ import annotations
 
-from deepdiff.diff import DeepDiff
-from tabulate import tabulate
-
-from dataclasses import dataclass, field
-from pathlib import Path
-from collections.abc import Callable
-from typing import Any
 import argparse
 import json
 import platform
-import sys
 import subprocess
-import time
+import sys
 import tempfile
+import time
 import tomllib
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from deepdiff.diff import DeepDiff
+from tabulate import tabulate
 
 DEFAULT_DIR = Path(__file__).resolve().parent
 
@@ -301,19 +301,19 @@ def run_executable2(
     if verbose:
         print(f"Starting {program} ...")
 
-    fp = tempfile.TemporaryFile()
-    fp.write(input_text.encode())
-    fp.seek(0)
+    with tempfile.TemporaryFile() as fp:
+        fp = tempfile.TemporaryFile()
+        fp.write(input_text.encode())
+        fp.seek(0)
 
-    process = subprocess.run(
-        program,
-        stdin=fp,
-        capture_output=True,
-        text=True,
-        encoding="UTF-8",
-    )
-
-    fp.close()
+        process = subprocess.run(
+            program,
+            check=False,
+            stdin=fp,
+            capture_output=True,
+            text=True,
+            encoding="UTF-8",
+        )
 
     if verbose:
         print(f"{program} returned with status {process.returncode}")
@@ -331,14 +331,23 @@ def run_executable(
     :return: A CompletedProcess object
     """
     process: subprocess.CompletedProcess
+
     if verbose:
         print(f"Starting {program} ...")
+
     with open(input_file, "r") as f:
         process = subprocess.run(
-            program, stdin=f, capture_output=True, text=True, encoding="UTF-8"
+            program,
+            check=False,
+            stdin=f,
+            capture_output=True,
+            text=True,
+            encoding="UTF-8",
         )
+
     if verbose:
         print(f"{program} returned with status {process.returncode}")
+
     return process
 
 
@@ -396,7 +405,7 @@ def run_test_suite(
     detail: dict[Path, TestResults] | None = None
 
     if config.show_detail:
-        detail = dict()
+        detail = {}
 
     if not config.skip_decoder:
         total_result += run_tests(config, "*.eltn", run_decoder_test, detail)
