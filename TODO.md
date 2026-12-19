@@ -86,14 +86,18 @@ Testing
   - allocation of memory
   - strings!
 
-- System tests (in `systest`?)
-  - progressively harder docs
+### System Testing
+
+- System tests in `systest`
+  - progressively harder docs to parse
+  - unparseable docs
   - compile test drivers for various compiler/environment/O.S. combinations
     1. Posix
        - ~~GCC/Linux/Intel~~
        - ~~Clang/Linux/Intel~~
        - {GCC,Clang}/{NetBSD,...}/{Intel,...}
        - TCC/Linux/Intel?
+       - (other compiler)/(other OS)/{Intel,...}
     2. Windows
        - GCC/MinGW/UCRT
        - MSVC/NT/Intel
@@ -184,13 +188,19 @@ Post-Launch
   - Biggest obstacle is the lack of unicode strings for testing purposes.
     Maybe do conversions by hand in code?
   - C99 lacks a boolean type; roll our own or just use ints?
+    Why not both? cJSON does it.
+
+- Library of testing routines, for portability and to reduce code duplication.
 
 - Maybe smush whole thing into one file like the other guys?
+  - It's currenntly 5.7 KLOC, or 3.5 KLOC with comments and blanks removed.
+    On the other hand, Lua itself is 32 KLOC, or 22 KLOC with comments and
+    blank lines removed.
 
 - Multithreding library: pthreads? Microsoft? [OpenMP](https://www.openmp.org/)?
   One of the "portable" libraries?
   Note that current design presumes one (or many writers?), one reader.
-  - mutex (one for buffer, one for parser/lexer, one per emitter)
+  - mutex (one for buffer vs parser/lexer, one per emitter)
   - condition variable (is buffer empty? is buffer full?)
 
 ### Robustness
@@ -207,6 +217,29 @@ Post-Launch
     them up.)
   - If using `ELTN_String`, the string has a link back to the pool that created
     it.
+
+### Testing
+
+- Even more tests.  No, more than that.
+
+- Convey configuration options to the test?  E.g. Emitters using a compact
+  (non-pretty-printed) format or Parsers sending COMMENT events (if they
+  ever do that).
+
+- Improvements to Test Runner:
+  - Use Python logging rather than ad-hoc `print` statements.
+    - This allows us to designate the Runner's log level, and load
+      configuration, e.g. to log all INFO or DEBUG to a file but display all
+      WARNING messages immediately.
+    - Maybe that's overkill now, but a consistent logging strategy,
+      and written logs, will benefit us as tests get longer and more numerous.
+  - Encoder tests should write `stdout` directly to a file that the Deccoding
+    process can pick up, rather than capturing output to a string only
+    to copy that string back to a file for the Decoder phase.
+  - Messages about tests should use short names, i.e. wirh the full path
+    to the test directory removed.
+  - Still some lingering doubts about making paths in configuration files
+    relative to the file itself, rather than the user's CWD.
 
 ### Multithreading
 
