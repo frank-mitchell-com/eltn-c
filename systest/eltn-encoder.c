@@ -36,7 +36,12 @@
 #define INCORRECT_JSON      3
 
 #define ASSERT_JSON(predicate, message) \
-    if (!(predicate)) { fprintf(stderr, message); exit(INCORRECT_JSON); }
+    do { \
+        if (!(predicate)) { \
+            fprintf(stderr, (message)); \
+            exit(INCORRECT_JSON); \
+        } \
+    } while (0);
 
 
 static void walk_parse_tree(cJSON* json, ELTN_Emitter* emitter) {
