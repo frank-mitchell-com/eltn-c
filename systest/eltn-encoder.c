@@ -49,6 +49,7 @@ static void walk_parse_tree(cJSON* json, ELTN_Emitter* emitter) {
 
     ASSERT_JSON(cJSON_IsObject(json), "Should be an Object");
     cJSON* type = cJSON_GetObjectItem(json, "type");
+
     ASSERT_JSON(type != NULL, "Should have a type");
     if (strcmp(cJSON_GetStringValue(type), "def-table") == 0) {
         is_def_table = true;
@@ -59,38 +60,48 @@ static void walk_parse_tree(cJSON* json, ELTN_Emitter* emitter) {
     }
 
     cJSON* array = cJSON_GetObjectItem(json, "value");
+
     ASSERT_JSON(cJSON_IsArray(array), "Should be an Array");
     int arraysize = cJSON_GetArraySize(array);
+
     for (int index = 0; index < arraysize; index++) {
         cJSON* pair = cJSON_GetArrayItem(array, index);
+
         ASSERT_JSON(cJSON_IsObject(pair), "Should be a Pair (Object)");
 
         cJSON* key = cJSON_GetObjectItem(pair, "key");
+
         if (key != NULL) {
             cJSON* keytype = cJSON_GetObjectItem(key, "type");
             char* typestring = cJSON_GetStringValue(keytype);
             cJSON* keyvalue = cJSON_GetObjectItem(key, "value");
+
             if (strcmp(typestring, "integer") == 0) {
                 long int integer = (long int)cJSON_GetNumberValue(keyvalue);
+
                 ELTN_Emitter_key_integer(emitter, integer);
             } else if (strcmp(typestring, "number") == 0) {
                 double number = cJSON_GetNumberValue(keyvalue);
+
                 ELTN_Emitter_key_number(emitter, number);
             } else {
                 char* string = cJSON_GetStringValue(keyvalue);
+
                 if (is_def_table) {
                     ELTN_Emitter_def_name(emitter, string, strlen(string));
                 } else {
-                    ELTN_Emitter_key_string(emitter,string, strlen(string));
+                    ELTN_Emitter_key_string(emitter, string, strlen(string));
                 }
             }
         }
 
         cJSON* value = cJSON_GetObjectItem(pair, "value");
+
         ASSERT_JSON(value != NULL, "Should have a value");
         cJSON* valuetype = cJSON_GetObjectItem(value, "type");
         char* typename = cJSON_GetStringValue(valuetype);
         cJSON* valuevalue = cJSON_GetObjectItem(value, "value");
+
         if (strcmp(typename, "table") == 0) {
             walk_parse_tree(value, emitter);
         } else if (strcmp(typename, "nil") == 0) {
@@ -105,12 +116,15 @@ static void walk_parse_tree(cJSON* json, ELTN_Emitter* emitter) {
             }
         } else if (strcmp(typename, "integer") == 0) {
             long int integer = (long int)cJSON_GetNumberValue(valuevalue);
+
             ELTN_Emitter_value_integer(emitter, integer);
         } else if (strcmp(typename, "number") == 0) {
             double number = cJSON_GetNumberValue(valuevalue);
+
             ELTN_Emitter_value_number(emitter, number);
         } else if (strcmp(typename, "string") == 0) {
             char* string = cJSON_GetStringValue(valuevalue);
+
             ELTN_Emitter_value_string(emitter, string, strlen(string));
         } else {
             ASSERT_JSON(false, "No other types in ELTN");
@@ -144,6 +158,7 @@ int main(void) {
         nread = fread(tmpbuffer, 1, sizeof(tmpbuffer) - 1, stdin);
         if (filesiz + nread + 1 >= filecap) {
             char* newstr = realloc(filestr, filecap + INIT_BUFFER_SIZE);
+
             if (newstr == NULL) {
                 fprintf(stderr, "Cannot allocate more memory; exiting...");
                 exit(OUT_OF_MEMORY);
@@ -182,6 +197,7 @@ int main(void) {
     if (ELTN_Emitter_error_code(emitter) != ELTN_OK) {
         char* str = NULL;
         size_t len = 0;
+
         ELTN_Emitter_error_path(emitter, &str, &len);
         fprintf(stderr, "ERROR: %s before path \"%s\"\n",
                 ELTN_Error_name(ELTN_Emitter_error_code(emitter)), str);
@@ -214,4 +230,3 @@ int main(void) {
 
     return 0;
 }
-

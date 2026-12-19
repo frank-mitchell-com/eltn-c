@@ -38,13 +38,13 @@ typedef struct Event_Record {
     struct Event_Record* next;
     ELTN_Event event;
     union {
-        struct {        // ELTN_KEY_STRING, ELTN_VALUE_STRING, ELTN_DEF_NAME,
-            char* ptr;  // ELTN_COMMENT
+        struct {                // ELTN_KEY_STRING, ELTN_VALUE_STRING, ELTN_DEF_NAME,
+            char* ptr;          // ELTN_COMMENT
             size_t len;
         } str;
-        long int integer; // ELTN_KEY_INTEGER, ELTN_VALUE_INTEGER
-        double number;    // ELTN_KEY_NUMBER, ELTN_VALUE_NUMBER
-        struct {                    // ELTN_ERROR
+        long int integer;       // ELTN_KEY_INTEGER, ELTN_VALUE_INTEGER
+        double number;          // ELTN_KEY_NUMBER, ELTN_VALUE_NUMBER
+        struct {                // ELTN_ERROR
             unsigned int line;
             unsigned int column;
             ELTN_Error errcode;
@@ -329,7 +329,8 @@ static void build_json_from_events(FILE* outfile, Event_Record* reclist) {
             if (!inpair) {
                 fprintf(outfile, "{");
             }
-            fprintf(outfile, "\"value\": {\"type\": \"nil\", \"value\": null}}");
+            fprintf(outfile,
+                    "\"value\": {\"type\": \"nil\", \"value\": null}}");
             inpair = false;
             break;
         case ELTN_TABLE_START:
