@@ -302,7 +302,6 @@ def run_executable2(
         print(f"Starting {program} ...")
 
     with tempfile.TemporaryFile() as fp:
-        fp = tempfile.TemporaryFile()
         fp.write(input_text.encode())
         fp.seek(0)
 
