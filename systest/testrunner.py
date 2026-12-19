@@ -34,6 +34,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
+import logging.config
 import platform
 import subprocess
 import sys
@@ -70,16 +72,16 @@ class TestConfig:
     file system configuration.
     """
 
-    test_dir: Path = DEFAULT_DIR
+    test_dir: Path = DEFAULT_DIR / "tests"
     decoder: Path = DEFAULT_DIR / executable("eltn-decoder")
     safe_decoder: Path = DEFAULT_DIR / executable("eltn-decoder")
     encoder: Path = DEFAULT_DIR / executable("eltn-encoder")
     excluded: set[Path] = field(default_factory=set)
-    verbose: bool = False
+    log_level: str = "INFO"
+    log_config: Path | None = None
     show_detail: bool = False
     skip_decoder: bool = False
     skip_encoder: bool = False
-    debug: bool = False
 
 
 @dataclass(slots=True, frozen=True, kw_only=True)
@@ -171,7 +173,7 @@ def run_decoder_test(config: TestConfig, test: Path) -> TestResults:
         exception_test = True
 
     # Run the ELTN text through the decoder
-    process = run_executable(config.decoder, test, config.verbose)
+    process = run_executable(config.decoder, test)
 
     # In an exception test we want the program to fail
     if exception_test:
@@ -185,21 +187,18 @@ def run_decoder_test(config: TestConfig, test: Path) -> TestResults:
         return report_and_log_failure(test, process, start_time)
 
     # Now compare the output of the decoder to the "gold file"
-    return verify_json_files(gold_file, process.stdout, start_time, config.debug)
+    return verify_json_files(gold_file, process.stdout, start_time)
 
 
-def verify_json_files(
-    json_file: Path, json_text: Any, start_time: int, debug: bool = False
-) -> TestResults:
+def verify_json_files(json_file: Path, json_text: Any, start_time: int) -> TestResults:
     """
     Compare contents at `json_file` with those in `json_text`, and generate TestResults.
-    `start_time` is the time in nanoseconds when the test began; `debug` enables debugging
+    `start_time` is the time in nanoseconds when the test began.
     information.
     :rtype: TestResults
     :param: json_file: Path to the json file
     :param: json_text: Content of the json output
     :param: start_time: Time in nanoseconds when the test started
-    :param: debug: flag to log debugging information
     """
     expected: Any
     actual: Any
@@ -210,8 +209,7 @@ def verify_json_files(
     if actual != expected:
         diff: dict = DeepDiff(expected, actual, ignore_order=True)
         if diff:
-            if debug:
-                print(f"{json_file}: {diff}", file=sys.stderr)
+            logging.debug(f"{json_file}: {diff}")
             return report_failure(start_time)
 
     return report_success(start_time)
@@ -230,7 +228,7 @@ def report_and_log_failure(
     """
     end_time: int = time.perf_counter_ns()
     if process.stderr:
-        print(f"{test}: {process.stderr}", file=sys.stderr)
+        logging.error(f"{test}: {process.stderr}")
     return TestResults(failed=1, nanoseconds=end_time - start_time)
 
 
@@ -269,37 +267,31 @@ def run_encoder_test(config: TestConfig, test: Path) -> TestResults:
     start_time: int = time.perf_counter_ns()
 
     # Run the JSON test through the encoder
-    eltn_process = run_executable(config.encoder, test, config.verbose)
+    eltn_process = run_executable(config.encoder, test)
 
     if eltn_process.returncode != 0:
         return report_and_log_failure(test, eltn_process, start_time)
 
     # Run the encoded ELTN through the "safe" executable
-    json_process = run_executable2(
-        config.safe_decoder, eltn_process.stdout, config.verbose
-    )
+    json_process = run_executable2(config.safe_decoder, eltn_process.stdout)
 
     if json_process.returncode != 0:
         return report_and_log_failure(test, json_process, start_time)
 
     # Compare the re-decoded JSON to the original
-    return verify_json_files(test, json_process.stdout, start_time, config.debug)
+    return verify_json_files(test, json_process.stdout, start_time)
 
 
-def run_executable2(
-    program: Path, input_text: str, verbose: bool
-) -> subprocess.CompletedProcess:
+def run_executable2(program: Path, input_text: str) -> subprocess.CompletedProcess:
     """
     Run a program whose input was gathered from a previous process.
     :param program: The path to the program to run
     :param input_text: The input from the previous process
-    :param verbose: Whether to print messages to the console
     :return: A CompletedProcess object
     """
     process: subprocess.CompletedProcess
 
-    if verbose:
-        print(f"Starting {program} ...")
+    logging.info(f"Starting {program} ...")
 
     with tempfile.TemporaryFile() as fp:
         fp.write(input_text.encode())
@@ -314,25 +306,20 @@ def run_executable2(
             encoding="UTF-8",
         )
 
-    if verbose:
-        print(f"{program} returned with status {process.returncode}")
+    logging.info(f"{program} returned with status {process.returncode}")
     return process
 
 
-def run_executable(
-    program: Path, input_file: Path, verbose: bool
-) -> subprocess.CompletedProcess:
+def run_executable(program: Path, input_file: Path) -> subprocess.CompletedProcess:
     """
     Run a program whose input is read from a file.
     :param program: The path to the program to run
     :param input_file: The file provided to stdin
-    :param verbose: Whether to print messages to the console
     :return: A CompletedProcess object
     """
     process: subprocess.CompletedProcess
 
-    if verbose:
-        print(f"Starting {program} ...")
+    logging.info(f"Starting {program} ...")
 
     with open(input_file, "r") as f:
         process = subprocess.run(
@@ -344,8 +331,7 @@ def run_executable(
             encoding="UTF-8",
         )
 
-    if verbose:
-        print(f"{program} returned with status {process.returncode}")
+    logging.info(f"{program} returned with status {process.returncode}")
 
     return process
 
@@ -374,20 +360,17 @@ def run_tests(
             total_result += result
             if detail is not None:
                 detail[test] = result
-            if config.verbose:
-                print(f"{test} is excluded; skipping")
+            logging.info(f"{test} is excluded; skipping")
             continue
 
-        if config.verbose:
-            print(f"Running {test} ...")
+        logging.info(f"Running {test} ...")
         result = runner(config, test)
         total_result += result
         if detail is not None:
             detail[test] = result
-        if config.verbose:
-            if result.failed != 0:
-                print(f"TEST FAILED: {test}")
-            print(f"Test complete in {result.nanoseconds} ns.")
+        if result.failed != 0:
+            logging.warning(f"TEST FAILED: {test}")
+        logging.info(f"Test complete in {result.nanoseconds} ns.")
     return total_result
 
 
@@ -428,7 +411,7 @@ def configure_from_toml(config: TestConfig, toml: Path) -> None:
 
     # Files are relative to the directory the config file is in
     path = toml_table.get("path", {})
-    config.test_dir = toml_root / path.get("root_dir", config.test_dir)
+    config.test_dir = toml_root / path.get("test_dir", config.test_dir)
     config.decoder = toml_root / path.get("decoder", config.decoder)
     config.encoder = toml_root / path.get("encoder", config.encoder)
 
@@ -436,8 +419,14 @@ def configure_from_toml(config: TestConfig, toml: Path) -> None:
     for p in files.get("skipped", []):
         config.excluded.add(config.test_dir / p)
 
+    logs = toml_table.get("logs", {})
+    config.log_level = logs.get("log_level", config.log_level)
+    if config.log_config is not None:
+        config.log_config = toml_root / logs.get("log_config", config.log_config)
+    elif logs.get("log_config", None) is not None:
+        config.log_config = toml_root / logs.get("log_config", "logs.json")
+
     flags = toml_table.get("flags", {})
-    config.verbose = bool(flags.get("verbose", config.verbose))
     config.show_detail = bool(flags.get("test_table", config.show_detail))
     config.skip_decoder = bool(flags.get("no_decoder", config.skip_decoder))
     config.skip_encoder = bool(flags.get("no_encoder", config.skip_encoder))
@@ -464,7 +453,10 @@ def parse_args() -> TestConfig:
         default=DEFAULT_DIR / "systests.toml",
     )
     parser.add_argument(
-        "-r", "--root", help="The root directory for all system tests", type=Path
+        "-r", "--root", help="The root directory for all configuration", type=Path
+    )
+    parser.add_argument(
+        "-t", "--tests", help="The location of all system tests", type=Path
     )
     parser.add_argument(
         "-d", "--decoder", help="The path to the ELTN decoder program", type=Path
@@ -480,13 +472,7 @@ def parse_args() -> TestConfig:
         action="append",
     )
     parser.add_argument(
-        "-v",
-        "--verbose",
-        help="Log more information to standard output",
-        action="store_true",
-    )
-    parser.add_argument(
-        "-t",
+        "-T",
         "--test-table",
         help="Log all tests and their status to standard output",
         action="store_true",
@@ -498,10 +484,14 @@ def parse_args() -> TestConfig:
         "-E", "--no-encoder", help="Do not perform encoder tests", action="store_true"
     )
     parser.add_argument(
-        "-g",
-        "--debug",
-        help="Log random details that helps find bugs",
-        action="store_true",
+        "-l",
+        "--log-level",
+        help="set the log level for this run",
+        choices=["debug", "info", "warning", "error", "critical"],
+        default="warning",
+    )
+    parser.add_argument(
+        "-L", "--log-config", help="load a configuration file for this run", type=Path
     )
 
     args = parser.parse_args()
@@ -511,46 +501,54 @@ def parse_args() -> TestConfig:
 
     # Apply other arguments to result
     # Files are relative to the user's current working directory
-    if args.root:
-        result.test_dir = args.root.absolute()
+    if args.tests:
+        result.test_dir = args.tests.absolute()
     if args.decoder:
         result.decoder = args.decoder.absolute()
     if args.encoder:
         result.encoder = args.encoder.absolute()
     if args.exclude:
         result.excluded.update((result.test_dir / x) for x in args.exclude)
-    if args.verbose:
-        result.verbose = args.verbose
+    if args.log_level:
+        result.log_level = args.log_level
+    if args.log_config:
+        result.log_config = args.log_config
     if args.test_table:
         result.show_detail = args.test_table
     if args.no_decoder:
         result.skip_decoder = args.no_decoder
     if args.no_encoder:
         result.skip_encoder = args.no_encoder
-    if args.debug:
-        result.debug = args.debug
+
+    # Configure the Logging system here
+    if result.log_config is not None:
+        try:
+            with result.log_config.open() as fp:
+                logging.config.dictConfig(json.load(fp))
+        except json.decoder.JSONDecodeError as e:
+            logging.error(f"{e.msg}; using defaults")
+
+    namemap: dict[str, int] = logging.getLevelNamesMapping()
+    logging.getLogger().setLevel(namemap[result.log_level.upper()])
 
     # Check that all paths exist, and testdir is a directory
     if not result.test_dir.is_dir():
-        print(f"{result.test_dir} is not a directory; exiting.", file=sys.stderr)
+        logging.critical(f"{result.test_dir} is not a directory; exiting.")
         sys.exit(1)
 
     if not (result.skip_decoder or result.decoder.exists()):
-        print(
-            f"{result.encoder} not found;\n--> disabling ELTN => JSON tests.",
-            file=sys.stderr,
+        logging.warning(
+            f"{result.encoder} not found; disabling ELTN => JSON tests.",
         )
         result.skip_decoder = True
 
     if not (result.skip_encoder or result.encoder.exists()):
-        print(
-            f"{result.encoder} not found;\n--> disabling JSON => ELTN tests.",
-            file=sys.stderr,
+        loging.warning(
+            f"{result.encoder} not found; disabling JSON => ELTN tests.",
         )
         result.skip_encoder = True
 
-    if result.debug:
-        print(result, file=sys.stderr)
+    logging.debug(result)
 
     return result
 

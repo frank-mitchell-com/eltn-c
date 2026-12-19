@@ -90,12 +90,13 @@ behavior of the Test Runner.
 |-------------------|-----------------------|----------------------------
 |                   | --help                | explanation of all command-line options
 |                   | --config FILENAME     | path to an alternate config file
-| path.root_dir     | --root DIRNAME        | root directory of the test files
+| path.test_dir     | --tests DIRNAME       | root directory of the test files
 | path.decoder      | --decoder FILENAME    | path to the ELTN decoder executable
 | path.encoder      | --encoder FILENAME    | path to the ELTN encoder executable
 | tests.skipped     |                       | a list of tests or directories to be skipped
 |                   | --exclude PATHNAME    | test file or directory to be skipped
-| flags.verbose     | --verbose             | print the Test Runner's actions
+| logs.log_level    | --log-level           | the severity of log messages to the console for this run
+| logs.log_config   | --log-config          | a more detailed configuration file for the logging system
 | flags.test_table  | --test-table          | print a table of tests and their status (PASSED, FAILED, or SKIPPED)
 | flags.no_decoder  | --no-decoder          | do not perform decoder (ELTN to JSON) tests
 | flags.no_encoder  | --no-encoder          | do not perform encoder (JSON to ELTN) tests

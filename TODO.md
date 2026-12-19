@@ -227,13 +227,7 @@ Post-Launch
   ever do that).
 
 - Improvements to Test Runner:
-  - Use Python logging rather than ad-hoc `print` statements.
-    - This allows us to designate the Runner's log level, and load
-      configuration, e.g. to log all INFO or DEBUG to a file but display all
-      WARNING messages immediately.
-    - Maybe that's overkill now, but a consistent logging strategy,
-      and written logs, will benefit us as tests get longer and more numerous.
-  - Encoder tests should write `stdout` directly to a file that the Deccoding
+  - Encoder tests should write `stdout` directly to a file that the Decoding
     process can pick up, rather than capturing output to a string only
     to copy that string back to a file for the Decoder phase.
   - Messages about tests should use short names, i.e. wirh the full path

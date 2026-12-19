@@ -3,14 +3,18 @@
 #
 # [path]
 # root_dir = "."
+# test_dir = "./tests"
 # decoder = "./eltn-decoder"
 # encoder = "./eltn-encoder"
 #
 # [tests]
 # skipped = [ ]
 #
+# [logs]
+# log_level = "WARNING"
+# log_config = "logconfig.json"  # see Python's logging.config documentation
+#
 # [flags]
-# verbose = false
 # test_table = false
 # no_decoder = false
 # no_encoder = false
