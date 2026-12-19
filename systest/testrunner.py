@@ -209,7 +209,7 @@ def verify_json_files(json_file: Path, json_text: Any, start_time: int) -> TestR
     if actual != expected:
         diff: dict = DeepDiff(expected, actual, ignore_order=True)
         if diff:
-            logging.debug(f"{json_file}: {diff}")
+            logging.error(f"{json_file}: {json.dumps(diff, indent=4)}")
             return report_failure(start_time)
 
     return report_success(start_time)
@@ -359,7 +359,7 @@ def run_tests(
             result = TestResults(skipped=1)
             total_result += result
             if detail is not None:
-                detail[test] = result
+                detail[test.relative_to(config.test_dir)] = result
             logging.info(f"{test} is excluded; skipping")
             continue
 
@@ -367,9 +367,9 @@ def run_tests(
         result = runner(config, test)
         total_result += result
         if detail is not None:
-            detail[test] = result
+            detail[test.relative_to(config.test_dir)] = result
         if result.failed != 0:
-            logging.warning(f"TEST FAILED: {test}")
+            logging.error(f"TEST FAILED: {test}")
         logging.info(f"Test complete in {result.nanoseconds} ns.")
     return total_result
 
@@ -587,7 +587,14 @@ def main() -> None:
 
     # If detail available, print table of detailed reports
     if detail is not None:
-        print(tabulate(sorted(detail.items()), headers=("Test", "Results")))
+        failed = [str(x) for x, y in detail.items() if y.failed > 0]
+        if failed:
+            print(f"FAILED: {json.dumps(failed, indent=4)}")
+        print(
+            tabulate(
+                sorted(detail.items()), headers=("Test", "Results"), tablefmt="outline"
+            )
+        )
 
     sys.exit(results.failed)
 
