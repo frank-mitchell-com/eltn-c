@@ -33,7 +33,15 @@
 
 #define MAX(a, b)   (((a) > (b)) ? (a) : (b))
 
+/**
+ * @file
+ *
+ * The ELTN Decoder, which turns ELTN into a JSON parse tree.
+ */
 
+/**
+ * A record of an ELTN Event, complete with arguments.
+ */
 typedef struct Event_Record {
     struct Event_Record* next;
     ELTN_Event event;
@@ -52,7 +60,12 @@ typedef struct Event_Record {
     } u;
 } Event_Record;
 
-
+/**
+ * Create a new Event_Record from the current state of a parser
+ *
+ * @param parser    The ELTN parser
+ * @result an Event_Record capturing the Parser's current state.
+ */
 static Event_Record* Event_Record_new(ELTN_Parser* parser) {
     Event_Record* result = (Event_Record *) malloc(sizeof(Event_Record));
     char* strval;
@@ -97,6 +110,11 @@ static Event_Record* Event_Record_new(ELTN_Parser* parser) {
     return result;
 }
 
+/**
+ * Free an Event_Record, including its sub-objects.
+ *
+ * @param ev an Event_Record
+ */
 static void Event_Record_free(Event_Record* ev) {
     switch (ev->event) {
     case ELTN_COMMENT:
@@ -116,6 +134,9 @@ static void Event_Record_free(Event_Record* ev) {
 
 /****************************************************************************/
 
+/**
+ * A convenience object to append to a C string then reap it at the end.
+ */
 typedef struct String_Buffer {
     char* bytes;
     size_t size;
@@ -131,14 +152,20 @@ static String_Buffer* String_Buffer_new() {
     return result;
 }
 
-static bool make_room(String_Buffer* self, size_t incr) {
+/**
+ * A function to increase the maximum length of a String_Buffer
+ *
+ * @param self The String_Buffer
+ * @param incr The amount by which to extend capacity
+ */
+static void make_room(String_Buffer* self, size_t incr) {
     if (self->bytes == NULL || self->used + incr >= self->size) {
         size_t newsize = self->size + MAX(incr, INIT_BUFFER_SIZE);
         char* result = (char *)realloc(self->bytes, newsize);
 
         if (result == NULL) {
-            // Maybe an error message?
-            return false;
+            fprintf(stderr, "Cannot allocate more memory; exiting ...");
+            exit(EXIT_FAILURE);
         }
         self->bytes = result;
         self->size = newsize;
@@ -146,23 +173,42 @@ static bool make_room(String_Buffer* self, size_t incr) {
     return true;
 }
 
+/**
+ * Append a character to the String_Buffer's internal char array.
+ *
+ * @param self The String_Buffer
+ * @param c The character to append
+ */
 static void String_Buffer_append_char(String_Buffer* self, char c) {
-    if (!make_room(self, 1)) {
-        return;
-    }
+    make_room(self, 1);
     self->bytes[self->used] = c;
     self->used++;
 }
 
+/**
+ * Append a string to the String_Buffer's internal char array.
+ * The caller must provide the string's length, in case it is only part
+ * of a longer string or not null-terminated.
+ *
+ * @param self The String_Buffer
+ * @param text The string to append
+ * @param size The length of @p text
+ */
 static void String_Buffer_append_string(String_Buffer* self, const char* text,
                                         size_t size) {
-    if (!make_room(self, size)) {
-        return;
-    }
+    make_room(self, size);
     memcpy(self->bytes + self->used, text, size);
     self->used += size;
 }
 
+/**
+ * Surrender the String_Buffer's char array as a new string.
+ *
+ * @param self The String Buffer
+ * @param outstr A pointer to the variable that will receive the string
+ * @param outlen A pointer to the variable that will receive the string's
+ *               length
+ */
 static void String_Buffer_to_string(String_Buffer* self, char** outstr,
                                     size_t* outlen) {
     String_Buffer_append_char(self, '\0');
@@ -173,6 +219,11 @@ static void String_Buffer_to_string(String_Buffer* self, char** outstr,
     self->size = 0;
 }
 
+/**
+ * Free the String_Buffer's memory back to the heap.
+ *
+ * @param self The String_Buffer
+ */
 static void String_Buffer_free(String_Buffer* self) {
     if (self->bytes != NULL) {
         free(self->bytes);
@@ -182,6 +233,12 @@ static void String_Buffer_free(String_Buffer* self) {
 
 /****************************************************************************/
 
+/**
+ * Append a JSON-style unicode escape.
+ *
+ * @param strbuf  A String_Buffer containing the JSON string
+ * @param c a unicode code point no more than 0xFFFF.
+ */
 static void append_unicode_escape(String_Buffer* strbuf, int c) {
     char tmpbuf[12];
     size_t written;
@@ -191,6 +248,15 @@ static void append_unicode_escape(String_Buffer* strbuf, int c) {
     String_Buffer_append_string(strbuf, tmpbuf, written);
 }
 
+/**
+ * Create a copy of a string with all special characters escaped according to
+ * JSON standards.
+ *
+ * @param instr The source string
+ * @param inlen The source string's length
+ * @param outstrptr A pointer to the variable which will receive the new string
+ * @param outlenptr A pointer to the variable with the new string's length
+ */
 static void quote_string(const char* instr, const size_t inlen,
                          char** outstrptr, size_t* outlenptr) {
     String_Buffer* strbuf = String_Buffer_new();
@@ -235,6 +301,12 @@ static void quote_string(const char* instr, const size_t inlen,
     String_Buffer_free(strbuf);
 }
 
+/**
+ * Append a Cell for a JSON parse tree of an ELTN event to a file.
+ *
+ * @param outfile   The file to write to
+ * @param rec       An Event_Record recording the event
+ */
 static void build_event_value(FILE* outfile, Event_Record* rec) {
     char* outstr = NULL;
     size_t outlen = 0;
@@ -265,6 +337,11 @@ static void build_event_value(FILE* outfile, Event_Record* rec) {
     }
 }
 
+/**
+ * Does this record reflect the last in a sequence?
+ *
+ * @param rec  part of a chain of records of an ELTN parsing sequence
+ */
 static bool is_last_in_sequence(Event_Record* rec) {
     if (rec->next == NULL) {
         return true;
@@ -278,6 +355,14 @@ static bool is_last_in_sequence(Event_Record* rec) {
     }
 }
 
+/**
+ * Build the text of a JSON parse tree from a stream of events.
+ * The JSON schema is described more fully in {@url ./doc/testrunner.md}.
+ *
+ * @param outfile   The file to write to
+ * @param reclist   A list of Event_Records reflecting the parsing of an ELTN
+ *                  file
+ */
 static void build_json_from_events(FILE* outfile, Event_Record* reclist) {
     bool indeftable = false;
     bool intable = false;

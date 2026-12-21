@@ -33,32 +33,16 @@
 #include "jsmn.h"
 
 /**
+ * @file
+ *
+ * A version of the ELTN Encoder that uses the minimalist `jzmn` JSON parser
+ * to convert JSON in a particular schema into ELTN.
+ */
+
+/**
  * The default buffer size for reading the document string.
  */
 #define INIT_BUFFER_SIZE    (1024)
-
-/**
- * Error return code: signifies the ELTN Emitter threw an error.
- */
-#define ELTN_ERROR          1
-
-/**
- * Error return code: signifies the process is out of heap memory.
- */
-#define OUT_OF_MEMORY       2
-
-/**
- * Error return code: signifies the JSON parsing code found something unexpected
- */
-#define INCORRECT_JSON      3
-
-/**
- * @file
- *
- * A version of the ELTN Encoder that uses the minimalist `jzmn` JSON parser,
- * but also a lot of (substantially repeated) code for object and string
- * parsing.
- */
 
 /**
  * Reallocate memory, or exit the program trying.
@@ -88,7 +72,7 @@ static void* xrealloc(void* oldptr, size_t newsize) {
         fprintf(stderr, "Cannot allocate more memory (errno=%d); exiting...\n",
                 errno);
         free(oldptr);
-        exit(OUT_OF_MEMORY);
+        exit(EXIT_FAILURE);
     }
     return p;
 }
@@ -113,7 +97,7 @@ typedef struct {
 static void consume_token(Parsing_State* state) {
     if (state->count == 0) {
         fprintf(stderr, "Ran out of JSON tokens; exiting...\n");
-        exit(INCORRECT_JSON);
+        exit(EXIT_FAILURE);
     }
     state->count--;
     state->currtok = state->currtok + 1;
@@ -190,7 +174,7 @@ static bool is_string(Parsing_State* state, const char* string) {
     if (!(predicate)) { \
         fprintf(stderr, "Expected type %s at line %d; exiting...\n", \
                 (type), __LINE__); \
-        exit(INCORRECT_JSON); \
+        exit(EXIT_FAILURE); \
     }
 
 /**
@@ -250,6 +234,9 @@ static int write_utf8(uint32_t cp, char* outbuf, size_t outsz) {
 
 /**
  * Whether the character is a hexadecimal digit.
+ *
+ * @param d the character containing the maybe-digit
+ * @return Whether this is JSON's idea of a hex digit
  */
 static bool is_hexdigit(char d) {
     return (d >= '0' && d <= '9')
@@ -263,6 +250,8 @@ static bool is_hexdigit(char d) {
  * @param instr     the string being read, after the initial "\u"
  * @param buf       the output buffer
  * @param buflenptr a pointer to a variable with the buffer's length
+ *
+ * @return The number of characters appended: 4 if success, 0 if failure.
  */
 static int append_unicode(const char* instr, char* buf, size_t* buflenptr) {
     char tmpbuf[5];
@@ -663,7 +652,7 @@ int main(void) {
          */
         fprintf(stderr, "Cannot parse JSON (jsmn=%d); exiting...\n",
                 parser_result);
-        exit(INCORRECT_JSON);
+        exit(EXIT_FAILURE);
     } while (true);
 
     /*
@@ -673,7 +662,7 @@ int main(void) {
 
     if (emitter == NULL) {
         fprintf(stderr, "ERROR: Can't allocate an emitter; exiting.\n");
-        exit(OUT_OF_MEMORY);
+        exit(EXIT_FAILURE);
     }
 
     walk_parse_tree(emitter, filestr, filesiz, tok, p.toknext);
@@ -686,7 +675,7 @@ int main(void) {
         fprintf(stderr, "ERROR: %s before path %s\n",
                 ELTN_Error_name(ELTN_Emitter_error_code(emitter)), str);
         free(str);
-        exit(ELTN_ERROR);
+        exit(EXIT_FAILURE);
     }
 
     /*
@@ -696,7 +685,7 @@ int main(void) {
     if (nwrite < 0) {
         fprintf(stderr, "ERROR: Cannot write ELTN. Error Code: %s\n",
                 ELTN_Error_name(ELTN_Emitter_error_code(emitter)));
-        exit(ELTN_ERROR);
+        exit(EXIT_FAILURE);
     }
 
     if (emitter != NULL) {
