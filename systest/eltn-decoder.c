@@ -122,7 +122,7 @@ typedef struct String_Buffer {
     size_t used;
 } String_Buffer;
 
-String_Buffer* String_Buffer_new() {
+static String_Buffer* String_Buffer_new() {
     String_Buffer* result = malloc(sizeof(String_Buffer));
 
     result->bytes = NULL;
@@ -364,7 +364,7 @@ static void build_json_from_events(FILE* outfile, Event_Record* reclist) {
  * Run a single parser from stdin and translate it to JSON on stdout.
  */
 int main(void) {
-    int result = 0;
+    int result = EXIT_SUCCESS;
     Event_Record* evhead = NULL;
     Event_Record* evtail = NULL;
 
@@ -395,7 +395,7 @@ int main(void) {
         fprintf(stderr, "ERROR in line %u, column %u: %s\n",
                 evtail->u.error.line, evtail->u.error.column,
                 ELTN_Error_name(evtail->u.error.errcode));
-        result = -1;
+        result = EXIT_FAILURE;
     } else {
         build_json_from_events(stdout, evhead);
     }

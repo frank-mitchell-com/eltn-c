@@ -16,7 +16,6 @@ LIBDIR=./lib
 DLLDIR=./obj-dll
 TESTDIR=./test
 SYSTDIR=./systest
-SYSLBDR=./systest/lib
 
 INSTALL_DIR=/usr/local
 INSTALL_INC=$(INSTALL_DIR)/include/$(LIBNAME)-$(LIBVERSION)
@@ -29,7 +28,6 @@ SHLIB=$(LIBDIR)/lib$(LIBNAME).so.$(LIBVERSION)
 SHLIB_ALIAS=$(LIBDIR)/lib$(LIBNAME).so
 SONAME=lib$(LIBNAME).so.$(LIBVERSION)
 DLL=$(LIBDIR)/$(LIBNAME)$(DLLVERSION).dll
-SYSTLIB=$(SYSLBDR)/libsystests.a
 
 CFLAGS=-g -Wall -Wextra -fPIC -std=c17
 IFLAGS= -I $(SRCDIR)
@@ -40,13 +38,11 @@ SOURCES=$(wildcard $(SRCDIR)/*.c)
 TESTSRCS=$(wildcard $(TESTDIR)/*.c)
 TESTINCS=$(wildcard $(TESTDIR)/*.h)
 SYSTSRCS=$(wildcard $(SYSTDIR)/*.c)
-SYSLBRCS=$(wildcard $(SYSLBDR)/*.c)
-SYSTHDRS=$(wildcard $(SYSLBDR)/*.h)
+SYSTHDRS=$(wildcard $(SYSTDIR)/*.h)
 OBJECTS=$(patsubst $(SRCDIR)/%.c,$(OBJDIR)/%.o,$(SOURCES))
 DLLOBJS=$(patsubst $(SRCDIR)/%.c,$(DLLDIR)/%.o,$(SOURCES))
 TESTS=$(patsubst $(TESTDIR)/%.c,$(TESTDIR)/test-%,$(TESTSRCS))
 SYSTESTS=$(patsubst $(SYSTDIR)/%.c,$(SYSTDIR)/%,$(SYSTSRCS))
-SYSTOBJS=$(patsubst $(SYSLBDR)/%.c,$(SYSLBDR)/%.o,$(SYSLBRCS))
 
 .PHONY: core posix mingw clean test install dist
 
@@ -80,14 +76,8 @@ $(TESTDIR)/test-%: $(TESTDIR)/%.c $(LIB) $(HEADERS) $(TESTINCS)
 	$(CC) -static $(CFLAGS) -O0 -I$(TESTDIR) $(IFLAGS) -o $@ $< $(LFLAGS)
 	./$@
 
-$(SYSLBDR)/%.o: $(SYSLBDR)/%.c | $(SYSTHDRS)
-	$(CC) $(CFLAGS) -c $< -I $(SYSLBDR) -o $@
-
-$(SYSTLIB): $(SYSTOBJS)
-	ar rcs $(SYSTLIB) $^
-
-$(SYSTDIR)/%: $(SYSTDIR)/%.c $(LIB) $(SYSTLIB) $(SYSTHDRS) $(HEADERS)
-	$(CC) -static $(CFLAGS) -O0 $(IFLAGS) -I$(SYSLBDR) -o $@ $< -L$(SYSLBDR) -lsystests $(LFLAGS)
+$(SYSTDIR)/%: $(SYSTDIR)/%.c $(LIB) $(SYSTHDRS) $(HEADERS)
+	$(CC) -static $(CFLAGS) -O0 $(IFLAGS) -I$(SYSTDIR) -o $@ $< $(LFLAGS)
 
 $(SHLIB): $(OBJECTS)
 	$(CC) -shared -Wl,-soname,$(SONAME) -o $(SHLIB) $^
