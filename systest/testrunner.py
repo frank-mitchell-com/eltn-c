@@ -307,6 +307,7 @@ def run_executable2(program: Path, input_text: str) -> subprocess.CompletedProce
         )
 
     logging.info(f"{program} returned with status {process.returncode}")
+
     return process
 
 

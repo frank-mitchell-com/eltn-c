@@ -242,14 +242,15 @@ void ELTN_quote_string(ELTN_Pool* h,
     }
 }
 
-static const char8_t* append_octal(const char8_t* instr, char8_t* buf,
-                                   size_t* buflenptr) {
+static size_t append_octal(const char8_t* instr, char8_t* buf,
+                           size_t* buflenptr) {
     char8_t tmpbuf[4] = { '\0', '\0', '\0', '\0' };
-    const char8_t* result = instr;
+    size_t result = 0;
 
     for (int i = 0; i < 3; i++) {
-        if (ELTN_is_octdigit(*result)) {
-            tmpbuf[i] = *result;
+        char8_t c = *(instr + result);
+        if (ELTN_is_octdigit(c)) {
+            tmpbuf[i] = c;
             result++;
         } else {
             break;
@@ -260,42 +261,36 @@ static const char8_t* append_octal(const char8_t* instr, char8_t* buf,
     return result;
 }
 
-static const char8_t* append_hex(const char8_t* instr, char8_t* buf,
-                                 size_t* buflenptr) {
+static size_t append_hex(const char8_t* instr, char8_t* buf,
+                         size_t* buflenptr) {
     char8_t tmpbuf[3];
 
     if (!ELTN_is_hexdigit(instr[0]) || !ELTN_is_hexdigit(instr[1])) {
-        /*
-           TODO: raise error 
-         */
-        return instr;
+        return 0;
     }
     tmpbuf[0] = instr[0];
     tmpbuf[1] = instr[1];
     tmpbuf[2] = '\0';
     buf[*buflenptr] = (char8_t) (0xFF & strtol((const char *)tmpbuf, NULL, 16));
     (*buflenptr) += 1;
-    return instr + 2;
+    return 2;
 }
 
-static const char8_t* append_unicode(const char8_t* instr,
-                                     char8_t* buf, size_t* buflenptr) {
+static size_t append_unicode(const char8_t* instr, char8_t* buf,
+                             size_t* buflenptr) {
     char32_t cp;
     size_t cplen;
     const char8_t* closebracket =
         (const char8_t *)strchr((const char *)instr, '}');
 
     if (*instr != '{' || closebracket == NULL) {
-        /*
-           TODO: flag error 
-         */
-        return instr;
+        return 0;
     }
     cp = (char32_t) strtol((const char *)(instr + 1), NULL, 16);
 
     cplen = ELTN_Conv_codepoint_to_char8(cp, *buflenptr, buf + (*buflenptr));
     (*buflenptr) += cplen;
-    return closebracket + 1;
+    return (closebracket - instr) + 1;
 }
 
 void ELTN_unescape_quoted_string(ELTN_Pool* h,
@@ -374,11 +369,11 @@ void ELTN_unescape_quoted_string(ELTN_Pool* h,
                 break;
             case 'x':
                 index++;
-                index = append_hex(index, bufptr, &buflen);
+                index += append_hex(index, bufptr, &buflen);
                 break;
             case 'u':
                 index++;
-                index = append_unicode(index, bufptr, &buflen);
+                index += append_unicode(index, bufptr, &buflen);
                 break;
             case 'z':
                 index++;
@@ -394,7 +389,7 @@ void ELTN_unescape_quoted_string(ELTN_Pool* h,
             case '5':
             case '6':
             case '7':
-                index = append_octal(index, bufptr, &buflen);
+                index += append_octal(index, bufptr, &buflen);
                 break;
             default:
                 bufptr[buflen] = *index;

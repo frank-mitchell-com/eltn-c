@@ -170,7 +170,6 @@ static void make_room(String_Buffer* self, size_t incr) {
         self->bytes = result;
         self->size = newsize;
     }
-    return true;
 }
 
 /**
