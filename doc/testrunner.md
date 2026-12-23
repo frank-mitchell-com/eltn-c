@@ -33,7 +33,7 @@ deeply nested object graphs; `tabulate` formats tabular data such as a
 detailed list of which tests passed, which failed, and which were skipped.
 Users can choose which of the two methods below include these packages.
 
-1. Using your python3 installation or a virtual enviromnent from which you
+1. Using your python3 installation or a virtual environment from which you
    run the Test Runner, install the two packages:
 
    ```

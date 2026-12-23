@@ -343,7 +343,7 @@ and is required in a [Definition][].
 
 All identifiers must start with an underscore or ASCII letter
 and contain zero or more ASCII letters, ASCII numbers, or underscores.
-No valid identifier may match match the words `nil`, `true`, `false`, or any
+No valid identifier may match the words `nil`, `true`, `false`, or any
 [reserved words][].
 
 The following are valid identifiers:
@@ -617,7 +617,7 @@ they have only a finite number of digits of precision, represented as binary
 bits.  If the language allows, parsers should represent numbers as standard
 integers, infinite-precision integers, or infinite precision decimal numbers
 if the [Number Literal][] expresses an integer or decimal value.
-Otherwise double-precision floating point is sufficient.
+Otherwise, double-precision floating point is sufficient.
 
 
 ### Boolean
@@ -960,7 +960,7 @@ will appear.  The following was adapted from an appendix to the
 Following that is a standard ELTN / Lua comment that identifies the
 document as ELTN version 1.0.  What follows (perhaps) is a single directive
 "charset = X", where X is a known encoding name used by `iconv`,
-Java"s character encoding system, and other common systems.
+Java's character encoding system, and other common systems.
 
 ```lua
 -- ELTN = "1.0" charset = "UTF-8"
