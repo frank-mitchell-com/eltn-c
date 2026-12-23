@@ -21,11 +21,10 @@
  */
 
 #include <stdlib.h>
+#include <stdio.h>
 #include <stddef.h>
 #include <stdbool.h>
-#include <stdint.h>
 #include <string.h>
-#include <strings.h>
 #include <ctype.h>
 #include "eltn.h"
 
@@ -68,8 +67,8 @@ typedef struct Event_Record {
  */
 static Event_Record* Event_Record_new(ELTN_Parser* parser) {
     Event_Record* result = (Event_Record *) malloc(sizeof(Event_Record));
-    char* strval;
-    size_t strlen;
+    char* string_value;
+    size_t string_length;
 
     memset(result, 0, sizeof(Event_Record));
     result->next = NULL;
@@ -88,9 +87,9 @@ static Event_Record* Event_Record_new(ELTN_Parser* parser) {
     case ELTN_DEF_NAME:
     case ELTN_KEY_STRING:
     case ELTN_VALUE_STRING:
-        ELTN_Parser_string(parser, &strval, &strlen);
-        result->u.str.ptr = strval;
-        result->u.str.len = strlen;
+        ELTN_Parser_string(parser, &string_value, &string_length);
+        result->u.str.ptr = string_value;
+        result->u.str.len = string_length;
         break;
     case ELTN_KEY_NUMBER:
     case ELTN_VALUE_NUMBER:
@@ -233,10 +232,10 @@ static void String_Buffer_free(String_Buffer* self) {
 /****************************************************************************/
 
 /**
- * Append a JSON-style unicode escape.
+ * Append a JSON-style Unicode escape.
  *
  * @param strbuf  A String_Buffer containing the JSON string
- * @param c a unicode code point no more than 0xFFFF.
+ * @param c a Unicode code point no more than 0xFFFF.
  */
 static void append_unicode_escape(String_Buffer* strbuf, int c) {
     char tmpbuf[12];
@@ -306,19 +305,19 @@ static void quote_string(const char* instr, const size_t inlen,
  * @param outfile   The file to write to
  * @param rec       An Event_Record recording the event
  */
-static void build_event_value(FILE* outfile, Event_Record* rec) {
-    char* outstr = NULL;
-    size_t outlen = 0;
+static void build_event_value(FILE* outfile, const Event_Record* rec) {
+    char* out_string = NULL;
+    size_t out_length = 0;
 
     switch (rec->event) {
     case ELTN_COMMENT:
     case ELTN_DEF_NAME:
     case ELTN_KEY_STRING:
     case ELTN_VALUE_STRING:
-        quote_string(rec->u.str.ptr, rec->u.str.len, &outstr, &outlen);
+        quote_string(rec->u.str.ptr, rec->u.str.len, &out_string, &out_length);
         fprintf(outfile, "{\"type\": \"string\", \"value\": %*s}",
-                (int)outlen, outstr);
-        free(outstr);
+                (int)out_length, out_string);
+        free(out_string);
         break;
     case ELTN_KEY_NUMBER:
     case ELTN_VALUE_NUMBER:
@@ -341,7 +340,7 @@ static void build_event_value(FILE* outfile, Event_Record* rec) {
  *
  * @param rec  part of a chain of records of an ELTN parsing sequence
  */
-static bool is_last_in_sequence(Event_Record* rec) {
+static bool is_last_in_sequence(const Event_Record* rec) {
     if (rec->next == NULL) {
         return true;
     }
@@ -363,14 +362,14 @@ static bool is_last_in_sequence(Event_Record* rec) {
  *                  file
  */
 static void build_json_from_events(FILE* outfile, Event_Record* reclist) {
-    bool indeftable = false;
-    bool intable = false;
-    bool inpair = false;
+    bool in_def_table = false;
+    bool in_table = false;
+    bool in_pair = false;
 
     if (reclist->next->event == ELTN_DEF_NAME) {
         fprintf(outfile, "{\"type\":\"def-table\", \"value\": [");
-        indeftable = true;
-        intable = true;
+        in_def_table = true;
+        in_table = true;
     }
     for (Event_Record * rec = reclist; rec != NULL; rec = rec->next) {
         switch (rec->event) {
@@ -380,66 +379,66 @@ static void build_json_from_events(FILE* outfile, Event_Record* reclist) {
         case ELTN_KEY_INTEGER:
             fprintf(outfile, "{\"key\": ");
             build_event_value(outfile, rec);
-            inpair = true;
+            in_pair = true;
             break;
         case ELTN_VALUE_STRING:
         case ELTN_VALUE_NUMBER:
         case ELTN_VALUE_INTEGER:
-            if (!inpair) {
+            if (!in_pair) {
                 fprintf(outfile, "{");
             }
             fprintf(outfile, "\"value\": ");
             build_event_value(outfile, rec);
             fprintf(outfile, "}");
-            inpair = false;
+            in_pair = false;
             break;
         case ELTN_VALUE_TRUE:
-            if (!inpair) {
+            if (!in_pair) {
                 fprintf(outfile, "{");
             }
             fprintf(outfile,
                     "\"value\": {\"type\": \"boolean\", \"value\": true}}");
-            inpair = false;
+            in_pair = false;
             break;
         case ELTN_VALUE_FALSE:
-            if (!inpair) {
+            if (!in_pair) {
                 fprintf(outfile, "{");
             }
             fprintf(outfile,
                     "\"value\": {\"type\": \"boolean\", \"value\": false}}");
-            inpair = false;
+            in_pair = false;
             break;
         case ELTN_VALUE_NIL:
-            if (!inpair) {
+            if (!in_pair) {
                 fprintf(outfile, "{");
             }
             fprintf(outfile,
                     "\"value\": {\"type\": \"nil\", \"value\": null}}");
-            inpair = false;
+            in_pair = false;
             break;
         case ELTN_TABLE_START:
-            if (!inpair) {
+            if (!in_pair) {
                 fprintf(outfile, "{");
             }
             fprintf(outfile, "\"value\": {\"type\": \"table\", \"value\": [");
-            inpair = false;
-            intable = true;
+            in_pair = false;
+            in_table = true;
             break;
         case ELTN_TABLE_END:
             fprintf(outfile, "]}}");
-            inpair = false;
+            in_pair = false;
             break;
         default:
             // skip
             break;
         }
-        if (!is_last_in_sequence(rec) && !intable) {
+        if (!is_last_in_sequence(rec) && !in_table) {
             fprintf(outfile, ",");
         }
-        intable = false;
+        in_table = false;
         fprintf(outfile, "\n");
     }
-    if (indeftable) {
+    if (in_def_table) {
         fprintf(outfile, "]}\n");
     }
 }
@@ -449,8 +448,8 @@ static void build_json_from_events(FILE* outfile, Event_Record* reclist) {
  */
 int main(void) {
     int result = EXIT_SUCCESS;
-    Event_Record* evhead = NULL;
-    Event_Record* evtail = NULL;
+    Event_Record* evhead;
+    Event_Record* evtail;
 
     /*
      * Create an ELTN_Parser to run the test

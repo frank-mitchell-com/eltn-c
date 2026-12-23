@@ -25,7 +25,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <errno.h>
-#include <sys/stat.h>
+#include <ctype.h>
 #include "eltn.h"
 
 #define JSMN_STATIC         1
@@ -56,7 +56,7 @@ static void* xrealloc(void* oldptr, size_t newsize) {
     void* p;
 
     /*
-     * should be C'17 behavior anyway, but just in case
+     * should be C-17 behavior anyway, but just in case
      */
     if (newsize == 0) {
         free(oldptr);
@@ -94,7 +94,7 @@ typedef struct {
  *
  * @param state The jsmn parsing state
  */
-static void consume_token(Parsing_State* state) {
+static void next_token(Parsing_State* state) {
     if (state->count == 0) {
         fprintf(stderr, "Ran out of JSON tokens; exiting...\n");
         exit(EXIT_FAILURE);
@@ -108,7 +108,7 @@ static void consume_token(Parsing_State* state) {
  *
  * @param state The jsmn parsing state
  */
-static inline double JSON_number(Parsing_State* state) {
+static double JSON_number(const Parsing_State* state) {
     return strtod(state->filestr + state->currtok->start, NULL);
 }
 
@@ -117,7 +117,7 @@ static inline double JSON_number(Parsing_State* state) {
  *
  * @param state The jsmn parsing state
  */
-static inline long int JSON_integer(Parsing_State* state) {
+static long int JSON_integer(const Parsing_State* state) {
     return strtol(state->filestr + state->currtok->start, NULL, 10);
 }
 
@@ -126,7 +126,7 @@ static inline long int JSON_integer(Parsing_State* state) {
  *
  * @param state The jsmn parsing state
  */
-static inline bool JSON_boolean(Parsing_State* state) {
+static bool JSON_boolean(const Parsing_State* state) {
     return state->filestr[state->currtok->start] != 'f';
 }
 
@@ -135,7 +135,7 @@ static inline bool JSON_boolean(Parsing_State* state) {
  *
  * @param state The jsmn parsing state
  */
-static inline bool is_object(Parsing_State* state) {
+static bool is_object(const Parsing_State* state) {
     return state->currtok->type == JSMN_OBJECT;
 }
 
@@ -144,7 +144,7 @@ static inline bool is_object(Parsing_State* state) {
  *
  * @param state The jsmn parsing state
  */
-static inline bool is_array(Parsing_State* state) {
+static bool is_array(const Parsing_State* state) {
     return state->currtok->type == JSMN_ARRAY;
 }
 
@@ -153,15 +153,16 @@ static inline bool is_array(Parsing_State* state) {
  * value.
  *
  * @param state The jsmn parsing state
- * @param string The expected string value
+ * @param expected The expected string value
  */
-static bool is_string(Parsing_State* state, const char* string) {
-    jsmntok_t* token = state->currtok;
+static bool is_string(const Parsing_State* state, const char* expected) {
+    const jsmntok_t* token = state->currtok;
     const char* filestr = state->filestr;
     const char* teststr = filestr + token->start;
-    size_t testlen = token->end - token->start;
+    const size_t testlen = token->end - token->start;
 
-    return token->type == JSMN_STRING && strncmp(string, teststr, testlen) == 0;
+    return token->type == JSMN_STRING && strlen(expected) == testlen &&
+        strncmp(expected, teststr, testlen) == 0;
 }
 
 /**
@@ -215,33 +216,21 @@ static bool is_string(Parsing_State* state, const char* string) {
  * @param outbuf a buffer to which to append the UTF-8
  * @param outsz the maximum number of characters that can be written
  */
-static int write_utf8(uint32_t cp, char* outbuf, size_t outsz) {
+static size_t write_utf8(uint32_t cp, unsigned char* outbuf, size_t outsz) {
     if (cp <= 0x7f) {
-        outbuf[0] = cp;
+        outbuf[0] = (unsigned char)cp;
         return 1;
     } else if (cp <= 0x7ff && 2 < outsz) {
-        outbuf[0] = (uint8_t) (0xC0 | (0x1F & (cp >> 6)));
-        outbuf[1] = (uint8_t) (0x80 | (0x3F & cp));
+        outbuf[0] = (unsigned char)(0xC0 | (0x1F & (cp >> 6)));
+        outbuf[1] = (unsigned char)(0x80 | (0x3F & cp));
         return 2;
     } else if (cp <= 0xffff && 3 < outsz) {
-        outbuf[0] = (uint8_t) (0xE0 | (0x0F & (cp >> 12)));
-        outbuf[1] = (uint8_t) (0x80 | (0x3F & (cp >> 6)));
-        outbuf[2] = (uint8_t) (0x80 | (0x3F & cp));
+        outbuf[0] = (unsigned char)(0xE0 | (0x0F & (cp >> 12)));
+        outbuf[1] = (unsigned char)(0x80 | (0x3F & (cp >> 6)));
+        outbuf[2] = (unsigned char)(0x80 | (0x3F & cp));
         return 3;
     }
     return 0;
-}
-
-/**
- * Whether the character is a hexadecimal digit.
- *
- * @param d the character containing the maybe-digit
- * @return Whether this is JSON's idea of a hex digit
- */
-static bool is_hexdigit(char d) {
-    return (d >= '0' && d <= '9')
-        || (d >= 'a' && d <= 'f')
-        || (d >= 'A' && d <= 'F');
 }
 
 /**
@@ -255,11 +244,11 @@ static bool is_hexdigit(char d) {
  */
 static int append_unicode(const char* instr, char* buf, size_t* buflenptr) {
     char tmpbuf[5];
-    int cp;
+    uint32_t cp;
     size_t cplen;
 
-    if (!is_hexdigit(instr[0]) || !is_hexdigit(instr[1]) ||
-        !is_hexdigit(instr[2]) || !is_hexdigit(instr[3])) {
+    if (!(isxdigit(instr[0])) || !(isxdigit(instr[1])) ||
+        !(isxdigit(instr[2])) || !(isxdigit(instr[3]))) {
         return 0;
     }
     tmpbuf[0] = instr[0];
@@ -269,7 +258,7 @@ static int append_unicode(const char* instr, char* buf, size_t* buflenptr) {
     tmpbuf[4] = '\0';
     cp = (uint32_t) (0xFFFF & strtol((const char *)tmpbuf, NULL, 16));
 
-    cplen = write_utf8(cp, buf + (*buflenptr), *buflenptr);
+    cplen = write_utf8(cp, (unsigned char *)buf + (*buflenptr), *buflenptr);
     (*buflenptr) += cplen;
     return 4;
 }
@@ -278,13 +267,13 @@ static int append_unicode(const char* instr, char* buf, size_t* buflenptr) {
 /**
  * Remove quotes from a JSON string and resolve escapes into the right bytes.
  *
- * @param state the current parsing state, whic repreents a string.
- * @param new string with all escape sequences resolved;
+ * @param state the current parsing state, which represents a string.
+ * @param newstrptr new string with all escape sequences resolved;
  *         must be freed by free() to avoid memory leaks.
  * @param newsizptr a variable to receive the size of the new string
  *
  */
-static void JSON_unescaped_string(Parsing_State* state,
+static void JSON_unescaped_string(const Parsing_State* state,
                                   char** newstrptr, size_t* newsizptr) {
     const char* instr = state->filestr + state->currtok->start;
     size_t inlen = state->currtok->end - state->currtok->start;
@@ -355,9 +344,6 @@ static void JSON_unescaped_string(Parsing_State* state,
 
 /*---------------------- OBJECT MODEL PARSING --------------------------*/
 
-static void parse_pair(ELTN_Emitter * emitter, Parsing_State * state,
-                       bool is_def_table);
-
 static void parse_array(ELTN_Emitter * emitter, Parsing_State * state,
                         bool is_def_table);
 
@@ -378,9 +364,9 @@ static void parse_cell(ELTN_Emitter* emitter, Parsing_State* state,
 
     ASSERT_OBJECT(state, "ELTN_Cell");
     ASSERT_JSON(state->currtok->size == 2, "ELTN_Cell");
-    consume_token(state);
+    next_token(state);
     ASSERT_STRING(state, "type");
-    consume_token(state);
+    next_token(state);
     if (is_string(state, "string")) {
         if (is_key) {
             if (is_def_table) {
@@ -410,52 +396,52 @@ static void parse_cell(ELTN_Emitter* emitter, Parsing_State* state,
     } else if (is_string(state, "table")) {
         event = ELTN_TABLE_START;   // and END
     }
-    consume_token(state);
+    next_token(state);
     ASSERT_STRING(state, "value");
-    consume_token(state);
+    next_token(state);
     switch (event) {
     case ELTN_DEF_NAME:
         JSON_unescaped_string(state, &str, &len);
         ELTN_Emitter_def_name(emitter, str, len);
         free(str);
-        consume_token(state);
+        next_token(state);
         break;
     case ELTN_KEY_STRING:
         JSON_unescaped_string(state, &str, &len);
         ELTN_Emitter_key_string(emitter, str, len);
         free(str);
-        consume_token(state);
+        next_token(state);
         break;
     case ELTN_KEY_NUMBER:
         ELTN_Emitter_key_number(emitter, JSON_number(state));
-        consume_token(state);
+        next_token(state);
         break;
     case ELTN_KEY_INTEGER:
         ELTN_Emitter_key_integer(emitter, JSON_integer(state));
-        consume_token(state);
+        next_token(state);
         break;
     case ELTN_VALUE_STRING:
         JSON_unescaped_string(state, &str, &len);
         ELTN_Emitter_value_string(emitter, str, len);
         free(str);
-        consume_token(state);
+        next_token(state);
         break;
     case ELTN_VALUE_NUMBER:
         ELTN_Emitter_value_number(emitter, JSON_number(state));
-        consume_token(state);
+        next_token(state);
         break;
     case ELTN_VALUE_INTEGER:
         ELTN_Emitter_value_integer(emitter, JSON_integer(state));
-        consume_token(state);
+        next_token(state);
         break;
     case ELTN_VALUE_TRUE:
     case ELTN_VALUE_FALSE:
         ELTN_Emitter_value_boolean(emitter, JSON_boolean(state));
-        consume_token(state);
+        next_token(state);
         break;
     case ELTN_VALUE_NIL:
         ELTN_Emitter_value_nil(emitter);
-        consume_token(state);
+        next_token(state);
         break;
     case ELTN_TABLE_START:
     case ELTN_TABLE_END:
@@ -477,21 +463,21 @@ static void parse_cell(ELTN_Emitter* emitter, Parsing_State* state,
  */
 static void parse_pair(ELTN_Emitter* emitter, Parsing_State* state,
                        bool is_def_table) {
-    size_t size = state->currtok->size;
+    const size_t pair_size = state->currtok->size;
 
     ASSERT_OBJECT(state, "ELTN_Pair");
-    ASSERT_JSON(size <= 2, "ELTN_Pair");
-    ASSERT_JSON(size >= 1, "ELTN_Pair");
-    consume_token(state);
+    ASSERT_JSON(pair_size <= 2, "ELTN_Pair");
+    ASSERT_JSON(pair_size >= 1, "ELTN_Pair");
+    next_token(state);
     // Get the "key"
-    if (size == 2) {
+    if (pair_size == 2) {
         ASSERT_STRING(state, "key");
-        consume_token(state);
+        next_token(state);
         parse_cell(emitter, state, is_def_table, true);
     }
     // Get the "value"
     ASSERT_STRING(state, "value");
-    consume_token(state);
+    next_token(state);
     parse_cell(emitter, state, is_def_table, false);
 }
 
@@ -505,12 +491,12 @@ static void parse_pair(ELTN_Emitter* emitter, Parsing_State* state,
  */
 static void parse_array(ELTN_Emitter* emitter, Parsing_State* state,
                         bool is_def_table) {
-    int length, i;
+    const int array_length = state->currtok->size;
+    int i;
 
     ASSERT_ARRAY(state, "Array");
-    length = state->currtok->size;
-    consume_token(state);
-    for (i = 0; i < length; i++) {
+    next_token(state);
+    for (i = 0; i < array_length; i++) {
         parse_pair(emitter, state, is_def_table);
     }
 }
@@ -524,17 +510,17 @@ static void parse_table(ELTN_Emitter* emitter, Parsing_State* state) {
 
     ASSERT_OBJECT(state, "ELTN_Table_Cell");
     ASSERT_JSON(state->currtok->size == 2, "ELTN_Table_Cell");
-    consume_token(state);
+    next_token(state);
     ASSERT_STRING(state, "type");
-    consume_token(state);
+    next_token(state);
     if (is_string(state, "def-table")) {
         is_def_table = true;
     } else {
         ASSERT_STRING(state, "table");
     }
-    consume_token(state);
+    next_token(state);
     ASSERT_STRING(state, "value");
-    consume_token(state);
+    next_token(state);
     if (!is_def_table) {
         ELTN_Emitter_table_start(emitter);
     }
@@ -555,9 +541,9 @@ static void parse_table(ELTN_Emitter* emitter, Parsing_State* state) {
  *
  * @return number of tokens consumed in the invocation
  */
-static void walk_parse_tree(ELTN_Emitter* emitter,
-                            const char* filestr,
-                            size_t filesiz, jsmntok_t* tok, size_t tokcount) {
+static void process_json_tokens(ELTN_Emitter* emitter,
+                                const char* filestr, const size_t filesiz,
+                                jsmntok_t* tok, const size_t tokcount) {
     Parsing_State state;
 
     state.filestr = filestr;
@@ -581,9 +567,7 @@ static void read_into_string(FILE* fp, char** filestrptr, size_t* filesizptr) {
     size_t filesiz = 0;
     size_t filecap = 0;
     char* filestr = NULL;
-    char tmpbuffer[INIT_BUFFER_SIZE];
-
-    memset(tmpbuffer, 0, sizeof(tmpbuffer));
+    char tmpbuffer[INIT_BUFFER_SIZE] = { 0 };
 
     do {
         nread = fread(tmpbuffer, 1, sizeof(tmpbuffer) - 1, fp);
@@ -602,6 +586,41 @@ static void read_into_string(FILE* fp, char** filestrptr, size_t* filesizptr) {
 }
 
 /**
+ * Run the jsmn parser over the file text.  This initializes an array of tokens we
+ * allocate dynamically through repeated guesses at the number required.
+ *
+ * @param pptr a pointer to the jsmn parser
+ * @param filestr the entire text of the file as a string
+ * @param filesiz the length of @p filestr
+ * @param tok a pointer to the pointer to the array of jsmn tokens
+ */
+static void parse_json(jsmn_parser* pptr, const char* filestr,
+                       const size_t filesiz, jsmntok_t** tok) {
+    unsigned int tokcount = 8;
+
+    do {
+        int parser_result;
+
+        *tok = xrealloc(*tok, tokcount * sizeof(jsmntok_t));
+        parser_result = jsmn_parse(pptr, filestr, filesiz, *tok, tokcount);
+
+        if (parser_result >= 0) {
+            break;
+        }
+        if (parser_result == JSMN_ERROR_NOMEM) {
+            tokcount *= 2;
+            continue;
+        }
+        /*
+         * Invalid character or unexpected end of file
+         */
+        fprintf(stderr, "Cannot parse JSON (jsmn=%d); exiting...\n",
+                parser_result);
+        exit(EXIT_FAILURE);
+    } while (true);
+}
+
+/**
  * The program's starting point: read a file from `stdin`, use jsmn to parse it,
  * walk the jsmn token buffer to derive ELTN events for an ELTN_Emitter,
  * then write the ELTN string to `stdout`.  Exits immediately if there's
@@ -616,11 +635,10 @@ int main(void) {
     ssize_t nwrite;
     size_t filesiz = 0;
     char* filestr = NULL;
-    ELTN_Emitter* emitter = NULL;
+    ELTN_Emitter* emitter;
 
     jsmn_parser p;
-    jsmntok_t* tok = 0;
-    size_t tokcount = 0;
+    jsmntok_t* tok = NULL;
 
     /*
      * Read all of stdin into a giant string
@@ -632,28 +650,7 @@ int main(void) {
      */
     jsmn_init(&p);
 
-    tokcount = 8;
-    do {
-        int parser_result;
-
-        tok = xrealloc(tok, tokcount * sizeof(jsmntok_t));
-        parser_result = jsmn_parse(&p, filestr, filesiz, tok, tokcount);
-
-        if (parser_result >= 0) {
-            tokcount = parser_result;
-            break;
-        }
-        if (parser_result == JSMN_ERROR_NOMEM) {
-            tokcount *= 2;
-            continue;
-        }
-        /*
-         * Invalid character or unexpected end of file
-         */
-        fprintf(stderr, "Cannot parse JSON (jsmn=%d); exiting...\n",
-                parser_result);
-        exit(EXIT_FAILURE);
-    } while (true);
+    parse_json(&p, filestr, filesiz, &tok);
 
     /*
      * Walk the parse tree with an ELTN_Emitter
@@ -665,7 +662,7 @@ int main(void) {
         exit(EXIT_FAILURE);
     }
 
-    walk_parse_tree(emitter, filestr, filesiz, tok, p.toknext);
+    process_json_tokens(emitter, filestr, filesiz, tok, p.toknext);
 
     if (ELTN_Emitter_error_code(emitter) != ELTN_OK) {
         char* str = NULL;
@@ -698,5 +695,5 @@ int main(void) {
 
     free(tok);
 
-    return 0;
+    return EXIT_SUCCESS;
 }
