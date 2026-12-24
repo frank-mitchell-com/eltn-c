@@ -228,14 +228,14 @@ making it as robust as possible.
 
 #### Portability
 
-1. Adapt to other Posix environments: FreeBSD, NetBSD, other Linuxes, macosx
+1. Adapt to other Posix environments: FreeBSD, NetBSD, other Unixes, Mac OS X
 
 1. Adapt to other compilers: MS Visual C, ...?
    - Introduce `./configure` script? `<stdbool.h>`, `<stdint.h>`, etc.
 
 1. TCC still a problem. Solutions:
    1. drop support for TCC
-   1. rewrite unicode test strings through hand-coding bytes
+   1. rewrite Unicode test strings through hand-coding bytes
    1. make all code backwards compatible (C99? C89?)
 
 * * *

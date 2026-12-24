@@ -7,9 +7,12 @@ Frank Mitchell <me@frank-mitchell.com>, 2026-12-15
 
 [PyPI]: https://pypi.org/
 
+[virtual environment]:  https://docs.python.org/3/library/venv.html
+
 Introduction
 ------------
-While many `testrunner`s may one day exist, they all function in the same way.
+
+While many `testrunner`s may one day exist, they would all do the same job.
 An ELTN parser implementation provides an `eltn-decoder` to translate ELTN
 to a JSON schema (detailed below), and an `eltn-encoder` to translate the
 JSON schema to ELTN.
@@ -33,7 +36,7 @@ deeply nested object graphs; `tabulate` formats tabular data such as a
 detailed list of which tests passed, which failed, and which were skipped.
 Users can choose which of the two methods below include these packages.
 
-1. Using your python3 installation or a virtual environment from which you
+1. Using your Python 3 installation or a [virtual environment][] from which you
    run the Test Runner, install the two packages:
 
    ```
@@ -63,7 +66,7 @@ Users can choose which of the two methods below include these packages.
    $ brew install uv
    ```
 
-   (`uv` is a generally useful tools for creating and maintaining Python
+   (`uv` is a generally useful tool for creating and maintaining Python
    projects.)
 
    THEN, whenever you invoke the Test Runner, do it like this:
@@ -72,15 +75,15 @@ Users can choose which of the two methods below include these packages.
    $ uv run systests/testrunner.py
    ```
 
-   `uv` transparently installs the missing packages and runs the Test Runner
+   `uv` automatically installs the missing packages and runs the Test Runner
    in a virtual environment.
 
 
 ### Using Test Runner
 
 The default configuration of Test Runner *should* run all tests in
-`./systests`.  However, you can override the standard behavior by editing
-the `systests.toml` file in the ./systests directory, pointing the tool
+`./systest/tests`.  However, you can override the standard behavior by editing
+the `systests.toml` file in the `./systest` directory, pointing the tool
 at an alternate `systests.toml` (which doesn't have to be named that),
 or override specific options on the command line.  Below is a table
 of configuration parameters and command-line options that customize the
@@ -90,6 +93,7 @@ behavior of the Test Runner.
 |-------------------|-----------------------|----------------------------
 |                   | --help                | explanation of all command-line options
 |                   | --config FILENAME     | path to an alternate config file
+| path.root_dir     | --root DIRNAME        | root directory of all resources
 | path.test_dir     | --tests DIRNAME       | root directory of the test files
 | path.decoder      | --decoder FILENAME    | path to the ELTN decoder executable
 | path.encoder      | --encoder FILENAME    | path to the ELTN encoder executable
