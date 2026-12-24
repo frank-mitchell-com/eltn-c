@@ -2,7 +2,6 @@
 
 CC=gcc
 # CC=clang
-# CC=tcc
 
 LIBVERSION := $(file <VERSION.txt)
 DLLVERSION := $(subst .,,$(LIBVERSION))
@@ -44,7 +43,9 @@ DLLOBJS=$(patsubst $(SRCDIR)/%.c,$(DLLDIR)/%.o,$(SOURCES))
 TESTS=$(patsubst $(TESTDIR)/%.c,$(TESTDIR)/test-%,$(TESTSRCS))
 SYSTESTS=$(patsubst $(SYSTDIR)/%.c,$(SYSTDIR)/%,$(SYSTSRCS))
 
-.PHONY: core posix mingw clean test install dist
+.PHONY: all core posix mingw clean test install dist
+
+all: core
 
 core: $(LIB) test
 
@@ -103,4 +104,4 @@ dist: $(LIB) $(DLL)
 clean:
 	rm -rf $(OBJDIR) $(LIBDIR) $(DLLDIR)
 	rm -f $(TESTS)
-	rm -f $(SYSTESTS) $(SYSTOBJS) $(SYSTLIB)
+	rm -f $(SYSTESTS)
