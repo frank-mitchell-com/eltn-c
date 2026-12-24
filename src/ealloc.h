@@ -22,8 +22,8 @@
  *
  ****************************************************************************/
 
-#ifndef __ELTN_ALLOCATOR
-#define __ELTN_ALLOCATOR
+#ifndef ELTN_ALLOCATOR
+#define ELTN_ALLOCATOR
 
 #include <stdint.h>
 #include "eltn.h"
@@ -56,4 +56,4 @@ void ELTN_copy_string(ELTN_Pool * h, char8_t ** strptr, size_t* lenptr,
 void ELTN_copy_c_string(ELTN_Pool * h, char** strptr, size_t* lenptr,
                         const char8_t* srcstr, size_t srclen);
 
-#endif /* __ELTN_ALLOCATOR */
+#endif /* ELTN_ALLOCATOR */

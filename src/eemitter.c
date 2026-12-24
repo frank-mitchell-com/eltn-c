@@ -24,7 +24,6 @@
 
 #include <stdlib.h>
 #include <string.h>
-#include <wchar.h>
 #include <errno.h>
 
 #define  ELTN_CORE	1
@@ -285,11 +284,11 @@ static bool handle_possible_sequence(ELTN_Emitter* self) {
          * part of an implicit sequence in the table.
          * Treat this key *almost* like an explicit key.
          */
-        int newkey = ++(self->top->last_implicit_key);
+        size_t newkey = ++(self->top->last_implicit_key);
         size_t len;
 
         memset(buffer, 0, sizeof(buffer));
-        len = snprintf(buffer, sizeof(buffer), "%d", newkey);
+        len = snprintf(buffer, sizeof(buffer), "%ld", newkey);
         if (Key_Set_has_key
             (self->top->keys, KEY_SET_NUMBER, (const char8_t *)buffer, len)) {
             raise_error(self, ELTN_ERR_DUPLICATE_KEY);
@@ -297,7 +296,7 @@ static bool handle_possible_sequence(ELTN_Emitter* self) {
         }
         Key_Set_add_key(self->top->keys, KEY_SET_NUMBER,
                         (const char8_t *)buffer, len);
-        len = snprintf(buffer, sizeof(buffer), "[%d]", newkey);
+        len = snprintf(buffer, sizeof(buffer), "[%ld]", newkey);
         set_last_key(self, buffer, len);
 
     }

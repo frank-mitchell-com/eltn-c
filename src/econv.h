@@ -20,8 +20,8 @@
  * DEALINGS IN THE SOFTWARE.
  */
 
-#ifndef __ELTN_CONVERT
-#define __ELTN_CONVERT
+#ifndef ELTN_CONVERT
+#define ELTN_CONVERT
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -81,4 +81,4 @@ void ELTN_Conv_to_char8(ELTN_Byte_Order order, size_t insz,
 size_t ELTN_Conv_codepoint_to_char8(char32_t cp, size_t outsz,
                                     char8_t * outbuf);
 
-#endif // __ELTN_CONVERT
+#endif // ELTN_CONVERT

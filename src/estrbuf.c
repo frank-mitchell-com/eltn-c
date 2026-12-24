@@ -24,7 +24,6 @@
 
 #include <stdint.h>
 #include <string.h>
-#include <strings.h>
 #include "estrbuf.h"
 #include "ealloc.h"
 
@@ -33,7 +32,7 @@
 #define MAX(a, b)   (((a) > (b)) ? (a) : (b))
 
 struct String_Buffer {
-    intptr_t __reserved;
+    intptr_t _reserved;
     ELTN_Pool* pool;
     char* bytes;
     size_t size;

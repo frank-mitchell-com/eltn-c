@@ -22,8 +22,8 @@
  *
  ****************************************************************************/
 
-#ifndef __ELTN_STRING_BUFFER
-#define __ELTN_STRING_BUFFER
+#ifndef ELTN_STRING_BUFFER
+#define ELTN_STRING_BUFFER
 
 #include <stddef.h>
 #include "eltn.h"
@@ -48,4 +48,4 @@ void String_Buffer_clear(String_Buffer * self);
 
 void String_Buffer_free(String_Buffer * self);
 
-#endif /* __ELTN_STRING_BUFFER */
+#endif /* ELTN_STRING_BUFFER */

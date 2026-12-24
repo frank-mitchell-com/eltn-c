@@ -22,8 +22,8 @@
  *
  ****************************************************************************/
 
-#ifndef __ELTN_STRING_UTILITIES
-#define __ELTN_STRING_UTILITIES
+#ifndef ELTN_STRING_UTILITIES
+#define ELTN_STRING_UTILITIES
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -39,22 +39,22 @@ bool ELTN_is_name(const char* word);
 bool ELTN_is_name_string(const char* word, size_t wordlen);
 
 void ELTN_quote_string(ELTN_Pool * h,
-                       const char8_t * instr, const size_t inlen,
+                       const char8_t * instr, size_t inlen,
                        char8_t ** outstrptr, size_t* lenptr);
 
 void ELTN_unescape_quoted_string(ELTN_Pool * h,
-                                 const char8_t * instr, const size_t inlen,
+                                 const char8_t * instr, size_t inlen,
                                  char8_t ** outstrptr, size_t* lenptr);
 
 void ELTN_unquote_long_string(ELTN_Pool * h,
-                              const char8_t * instr, const size_t inlen,
+                              const char8_t * instr, size_t inlen,
                               char8_t ** outstrptr, size_t* lenptr);
 
 void ELTN_format_comment(ELTN_Pool * h,
-                         const char8_t * instr, const size_t inlen,
+                         const char8_t * instr, size_t inlen,
                          char8_t ** outstrptr, size_t* lenptr);
 
-void ELTN_trim_comment(ELTN_Pool * h, const char8_t * instr, const size_t inlen,
+void ELTN_trim_comment(ELTN_Pool * h, const char8_t * instr, size_t inlen,
                        char8_t ** outstrptr, size_t* lenptr);
 
 bool ELTN_is_space(uint32_t c);
@@ -73,4 +73,6 @@ bool ELTN_is_name_part(uint32_t c);
 
 bool ELTN_is_number_part(uint32_t c);
 
-#endif /* __ELTN_STRING_UTILITIES */
+bool ELTN_is_newline(const char8_t* str, size_t len);
+
+#endif /* ELTN_STRING_UTILITIES */

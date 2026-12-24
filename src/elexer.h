@@ -21,8 +21,8 @@
  * DEALINGS IN THE SOFTWARE.
  *
  ****************************************************************************/
-#ifndef __ELTN_LEXER
-#define __ELTN_LEXER
+#ifndef ELTN_LEXER
+#define ELTN_LEXER
 
 #include "eltn.h"
 #include "econv.h"
@@ -66,4 +66,4 @@ void ELTN_Lexer_token_string(ELTN_Lexer * self, char8_t ** strptr,
 
 void ELTN_Lexer_free(ELTN_Lexer * self);
 
-#endif /* __ELTN_LEXER */
+#endif /* ELTN_LEXER */

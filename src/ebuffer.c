@@ -24,7 +24,6 @@
 
 #include <stdlib.h>
 #include <string.h>
-#include <wchar.h>
 
 #define ELTN_CORE 1
 #include "eltn.h"
@@ -43,7 +42,7 @@ struct ELTN_Buffer {
     void* reader_state;
 
     char8_t* buffer;
-    int bufsize;
+    size_t bufsize;
     char8_t* head;
     char8_t* tail;
     size_t length;
@@ -147,7 +146,7 @@ ELTN_API bool ELTN_Buffer_is_closed(ELTN_Buffer* self) {
 }
 
 static ssize_t read_into_buffer(ELTN_Buffer* self) {
-    ssize_t writeresult = 0;
+    ssize_t writeresult;
     size_t readsize = 0;
     char* text = NULL;
     int errcode =
@@ -171,7 +170,7 @@ static ssize_t read_into_buffer(ELTN_Buffer* self) {
         return writeresult;
     }
 
-    return readsize;
+    return writeresult;
 }
 
 ssize_t ELTN_Buffer_read(ELTN_Buffer* self, ELTN_Reader reader,
@@ -192,7 +191,7 @@ ELTN_API ssize_t ELTN_Buffer_write(ELTN_Buffer* self, const char* text,
     size_t skip = 0;
     size_t convlen = 0;
     char8_t* convtext = NULL;
-    bool convfree = false;
+    bool convfree;
 
     /*
      * Buffer is closed; exit immediately.
@@ -211,7 +210,7 @@ ELTN_API ssize_t ELTN_Buffer_write(ELTN_Buffer* self, const char* text,
 
     /*
      * Convert the string to ASCII/UTF-8 if needed.
-     * Copying to a temporary buffer is sub-optimal in the common case of
+     * Copying to a temporary buffer is suboptimal in the common case of
      * UTF-8 or ASCII input, with or without a BOM.
      */
     if (self->byteorder == ELTN_UNKNOWN) {

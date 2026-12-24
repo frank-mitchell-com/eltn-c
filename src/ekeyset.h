@@ -22,8 +22,8 @@
  *
  ****************************************************************************/
 
-#ifndef __ELTN_KEY_SET
-#define __ELTN_KEY_SET
+#ifndef ELTN_KEY_SET
+#define ELTN_KEY_SET
 
 #include <stdint.h>
 #include "eltn.h"
@@ -60,4 +60,4 @@ void Key_Set_Iterator_free(Key_Set_Iterator * i);
 
 void Key_Set_free(Key_Set * s);
 
-#endif /* __ELTN_KEY_SET */
+#endif /* ELTN_KEY_SET */

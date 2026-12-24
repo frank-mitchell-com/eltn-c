@@ -22,16 +22,14 @@
  *
  ****************************************************************************/
 
-#ifndef __ELTN_PARSER
-#define __ELTN_PARSER
+#ifndef ELTN_PARSER
+#define ELTN_PARSER
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 #include <stdbool.h>
-#include <stddef.h>
-#include <stdint.h>
 #ifndef ELTN_NO_FILES
 #include <stdio.h>
 #endif
@@ -1019,4 +1017,4 @@ ELTN_API void ELTN_Pool_free(ELTN_Pool * pool, void* ptr);
 }
 #endif
 
-#endif /* __ELTN_PARSER */
+#endif /* ELTN_PARSER */

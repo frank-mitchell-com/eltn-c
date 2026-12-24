@@ -29,7 +29,6 @@
 #define ELTN_CORE   1
 #include "eltn.h"
 #include "elexer.h"
-#include "ebuffer.h"
 #include "ealloc.h"
 #include "etokutil.h"
 

@@ -175,7 +175,7 @@ size_t Key_Set_capacity(Key_Set* self) {
 }
 
 bool Key_Set_has_key(Key_Set* self, Key_Type t, const char8_t* str, size_t len) {
-    bool result;
+    bool result = false;
     Key value;
 
     if (!init_key(self, &value, t, str, len)) {

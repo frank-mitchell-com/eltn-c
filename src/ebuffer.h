@@ -22,8 +22,8 @@
  *
  ****************************************************************************/
 
-#ifndef __ELTN_BUFFER
-#define __ELTN_BUFFER
+#ifndef ELTN_BUFFER
+#define ELTN_BUFFER
 
 #include "eltn.h"
 
@@ -37,4 +37,4 @@ int32_t ELTN_Buffer_next_char(void* s, bool consume);
 
 void ELTN_Buffer_free(ELTN_Buffer * self);
 
-#endif /* __ELTN_BUFFER */
+#endif /* ELTN_BUFFER */
