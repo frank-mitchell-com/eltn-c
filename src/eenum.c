@@ -34,6 +34,9 @@ typedef struct Name_Record {
     const char* name;
 } Name_Record;
 
+/**
+ * Mapping of Event codes to Event names.
+ */
 static Name_Record EVENT_NAMES[] = {
     {ELTN_ERROR, "ELTN_ERROR"},
     {ELTN_STREAM_START, "ELTN_STREAM_START"},
@@ -53,6 +56,9 @@ static Name_Record EVENT_NAMES[] = {
     {ELTN_STREAM_END, "ELTN_STREAM_END"}
 };
 
+/**
+ * Mapping of Error codes to Error Names.
+ */
 static Name_Record ERROR_NAMES[] = {
     {ELTN_ERR_UNKNOWN, "ELTN_ERR_UNKNOWN"},
     {ELTN_OK, "ELTN_OK"},

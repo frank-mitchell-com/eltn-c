@@ -25,7 +25,6 @@
 #ifndef ELTN_STRING_BUFFER
 #define ELTN_STRING_BUFFER
 
-#include <stddef.h>
 #include "eltn.h"
 
 typedef struct String_Buffer String_Buffer;

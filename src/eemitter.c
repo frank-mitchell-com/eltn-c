@@ -24,7 +24,6 @@
 
 #include <stdlib.h>
 #include <string.h>
-#include <errno.h>
 
 #define  ELTN_CORE	1
 #include "eltn.h"

@@ -24,9 +24,7 @@
 #define ELTN_CONVERT
 
 #include <stdbool.h>
-#include <stddef.h>
 #include <stdint.h>
-#include "eltn.h"
 
 #ifndef char8_t
 typedef uint8_t char8_t;

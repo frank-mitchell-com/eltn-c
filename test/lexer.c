@@ -20,9 +20,7 @@
  * DEALINGS IN THE SOFTWARE.
  */
 
-#include <errno.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 #include <strings.h>
 #include "minctest.h"
@@ -32,7 +30,7 @@
 #define BUFFER_SIZE     128
 #define BUFFER_INCR     3
 
-static bool __debug = false;
+static bool debug = false;
 
 typedef struct Mock_Source {
     const char8_t* buf;
@@ -41,7 +39,7 @@ typedef struct Mock_Source {
 } Mock_Source;
 
 static void set_debug(bool debug) {
-    __debug = debug;
+    debug = debug;
 }
 
 static int32_t Mock_Source_next_char(void* state, bool consume) {
@@ -80,9 +78,9 @@ static void assert_token(ELTN_Lexer* lexer,
 
     token = ELTN_Lexer_next_token(lexer, &line, &col);
     ELTN_Lexer_token_string(lexer, &tokstr, &toklen);
-    if (__debug) {
+    if (debug) {
         printf("DEBUG: assert_token(%d, [=[%s]=], %d, %d) => [=[%s]=] (%x)\n",
-               (int)exptoken, exptokstr, expline, expcol, tokstr, tokstr[0]);
+               (int)exptoken, exptokstr, expline, expcol, (char *)tokstr, tokstr[0]);
     }
     lequal(exptoken, token);
     lsequal(exptokstr, (char*)tokstr);

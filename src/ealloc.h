@@ -25,7 +25,6 @@
 #ifndef ELTN_ALLOCATOR
 #define ELTN_ALLOCATOR
 
-#include <stdint.h>
 #include "eltn.h"
 #include "econv.h"
 

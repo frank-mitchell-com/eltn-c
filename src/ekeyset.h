@@ -25,7 +25,6 @@
 #ifndef ELTN_KEY_SET
 #define ELTN_KEY_SET
 
-#include <stdint.h>
 #include "eltn.h"
 #include "econv.h"
 
