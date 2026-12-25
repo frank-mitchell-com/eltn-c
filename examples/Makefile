@@ -36,7 +36,7 @@ TOMLOBJS=$(patsubst $(TOMLDIR)/%.c,$(TOMLDIR)/%.o,$(TOMLSRCS))
 
 .PHONY: all clean
 
-all: $(EXAMPLES) $(TOMLDIR)/lib$(TOMLNAME).a $(JSONDIR)/lib$(JSONNAME).a
+all: $(EXAMPLES) $(TOMLLIB) $(JSONLIB)
 
 $(JSONDIR)/%.o: $(JSONDIR)/%.c $(JSONHDRS)
 	$(CC) $(CFLAGS) -c $< -o $@
