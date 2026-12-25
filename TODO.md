@@ -185,7 +185,7 @@ Post-Launch
 - Compile and test using native Windows compiler (*not* MINGW).
 
 - Adapt source and tests for a pre-2011 compiler, e.g. `tcc` or GCC '99.
-  - Biggest obstacle is the lack of unicode strings for testing purposes.
+  - Biggest obstacle is the lack of Unicode strings for testing purposes.
     Maybe do conversions by hand in code?
   - C99 lacks a boolean type; roll our own or just use ints?
     Why not both? cJSON does it.

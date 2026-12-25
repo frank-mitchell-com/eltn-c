@@ -174,7 +174,7 @@ as a guide to legal syntax.
 ### Comment
 
 [Comment]:  #comment
-[Comments]: #comments
+[Comments]: #comment
 
 Comments are notes from the writer of an ELTN document not meant as data.
 A comment takes two forms, short and long.
@@ -336,7 +336,7 @@ The code can specify any number of hexadecimal digits, from one to six
 ### Identifier
 
 [Identifier]:   #identifier
-[Identifiers]:  #identifiers
+[Identifiers]:  #identifier
 
 In ELTN an <dfn>identifier</dfn> is the most common key in a [Table][],
 and is required in a [Definition][].

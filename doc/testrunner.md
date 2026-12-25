@@ -214,7 +214,7 @@ operation is fairly simple:
    reputation, the Python script is comparatively fast, on the order of
    milliseconds.)
 
-Any program in Go, Rust, C, etc, must perform all these steps, although
+Any program in Go, Rust, C, etc., must perform all these steps, although
 the configuration files and command-line options aren't part of the
 specification.
 

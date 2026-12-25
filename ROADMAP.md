@@ -304,8 +304,6 @@ regressions and variances with the spec.
 
 ## 1.1.x and beyond
 
-[beyond]:   #1-1-x-and-beyond
-
 Unless I (or others?) change the specification, the ELTN-C API will not change.
 Improvements will hopefully make it faster and/or less memory intensive.
 
