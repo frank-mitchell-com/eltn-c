@@ -30,7 +30,7 @@
 #define BUFFER_SIZE     128
 #define BUFFER_INCR     3
 
-static bool debug = false;
+static bool global_debug = false;
 
 typedef struct Mock_Source {
     const char8_t* buf;
@@ -38,12 +38,12 @@ typedef struct Mock_Source {
     size_t len;
 } Mock_Source;
 
-static void set_debug(bool debug) {
-    debug = debug;
+static void set_debug(bool flag) {
+    global_debug = flag;
 }
 
 static int32_t Mock_Source_next_char(void* state, bool consume) {
-    Mock_Source* self = (Mock_Source *) state;
+    Mock_Source* self = state;
     char8_t result;
 
     if (self->ptr >= self->buf + self->len) {
@@ -71,19 +71,20 @@ static void assert_token(ELTN_Lexer* lexer,
                          ELTN_Token exptoken,
                          const char* exptokstr, int expline, int expcol) {
     ELTN_Token token = ELTN_TOKEN_INVALID;
-    char8_t* tokstr = (char8_t*)"";
+    char8_t* tokstr = (char8_t *) "";
     size_t toklen = 0;
     int line = 0;
     int col = 0;
 
     token = ELTN_Lexer_next_token(lexer, &line, &col);
     ELTN_Lexer_token_string(lexer, &tokstr, &toklen);
-    if (debug) {
+    if (global_debug) {
         printf("DEBUG: assert_token(%d, [=[%s]=], %d, %d) => [=[%s]=] (%x)\n",
-               (int)exptoken, exptokstr, expline, expcol, (char *)tokstr, tokstr[0]);
+               (int)exptoken, exptokstr, expline, expcol, (char *)tokstr,
+               tokstr[0]);
     }
     lequal(exptoken, token);
-    lsequal(exptokstr, (char*)tokstr);
+    lsequal(exptokstr, (char *)tokstr);
     lequal(expline, line);
     lequal(expcol, col);
     ELTN_free(NULL, tokstr);
@@ -494,8 +495,7 @@ void lexer_long_string() {
         "[[Not yet.]]\nOK, how about now ]==]  ";
     const char* expected =
         "[==[ this is a long string\n"
-        "it ends when I feel like it.\n"
-        "[[Not yet.]]\nOK, how about now ]==]";
+        "it ends when I feel like it.\n" "[[Not yet.]]\nOK, how about now ]==]";
 
     lexer = set_up(&source, data);
 

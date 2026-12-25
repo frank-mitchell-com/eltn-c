@@ -440,8 +440,7 @@ void complex_document() {
 }
 
 void document_with_levels() {
-    const char* data =
-        "toplevel = { array = { 4, 6, 8 } , key = \"value\" }";
+    const char* data = "toplevel = { array = { 4, 6, 8 } , key = \"value\" }";
 
     ELTN_Parser* parser = ELTN_Parser_new();
 
@@ -543,8 +542,7 @@ void document_with_levels() {
 }
 
 void long_string_error() {
-    const char* data =
-        "s = \"long string\"\nt = [[error string";
+    const char* data = "s = \"long string\"\nt = [[error string";
 
     ELTN_Parser* parser = ELTN_Parser_new();
 

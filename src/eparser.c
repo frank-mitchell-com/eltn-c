@@ -90,7 +90,7 @@ ELTN_API ELTN_Parser* ELTN_Parser_new() {
 }
 
 ELTN_API ELTN_Parser* ELTN_Parser_new_with_pool(ELTN_Pool* pool) {
-    ELTN_Parser* self = (ELTN_Parser *) ELTN_alloc(pool, sizeof(ELTN_Parser));
+    ELTN_Parser* self = ELTN_alloc(pool, sizeof(ELTN_Parser));
 
     if (self == NULL) {
         return NULL;
@@ -177,7 +177,7 @@ ELTN_API unsigned int ELTN_Parser_depth(ELTN_Parser* self) {
 ELTN_API void ELTN_Parser_current_key(ELTN_Parser* self,
                                       char** strptr, size_t* lenptr) {
     if (self->top == NULL) {
-        ELTN_copy_c_string(self->pool, strptr, lenptr, (const char8_t*) "", 0);
+        ELTN_copy_c_string(self->pool, strptr, lenptr, (const char8_t *)"", 0);
     } else {
         // Take this, never-nesters!
         ELTN_copy_c_string(self->pool, strptr, lenptr,
@@ -188,9 +188,8 @@ ELTN_API void ELTN_Parser_current_key(ELTN_Parser* self,
 ELTN_API bool ELTN_Parser_current_key_is_number(ELTN_Parser* self) {
     if (self->top == NULL) {
         return false;
-    } else {
-        return self->top->key_type == KEY_SET_NUMBER;
     }
+    return self->top->key_type == KEY_SET_NUMBER;
 }
 
 ELTN_API void ELTN_Parser_text(ELTN_Parser* self, char** strptr,
@@ -200,7 +199,7 @@ ELTN_API void ELTN_Parser_text(ELTN_Parser* self, char** strptr,
     }
 
     if (self->text == NULL) {
-        ELTN_copy_c_string(self->pool, strptr, sizeptr, (const char8_t*)"", 0);
+        ELTN_copy_c_string(self->pool, strptr, sizeptr, (const char8_t *)"", 0);
         return;
     }
 
@@ -214,7 +213,7 @@ ELTN_API void ELTN_Parser_string(ELTN_Parser* self, char** strptr,
     }
 
     if (self->string == NULL) {
-        ELTN_copy_c_string(self->pool, strptr, sizeptr, (const char8_t*)"", 0);
+        ELTN_copy_c_string(self->pool, strptr, sizeptr, (const char8_t *)"", 0);
         return;
     }
 
@@ -285,8 +284,8 @@ ELTN_API unsigned int ELTN_Parser_error_column(ELTN_Parser* self) {
 /* ------------------------- ACTUAL PARSING CODE ------------------------ */
 
 static void push_stack_frame(ELTN_Parser* self) {
-    Stack_Frame* newframe =
-        (Stack_Frame *) ELTN_alloc(self->pool, sizeof(Stack_Frame));
+    Stack_Frame* newframe = ELTN_alloc(self->pool, sizeof(Stack_Frame));
+
     newframe->depth = self->depth;
     newframe->key_type = KEY_SET_EMPTY;
     newframe->key = NULL;
@@ -342,7 +341,6 @@ static void set_string_ref(ELTN_Parser* self, char8_t* str, size_t len) {
         self->string = str;
         self->string_len = len;
         self->string_max = len;
-        return;
     }
 }
 
@@ -413,14 +411,13 @@ static void set_event(ELTN_Parser* self, ELTN_Token token, ELTN_Event event) {
     default:
         if (!set_string_copy(self, self->text, self->text_len)) {
             signal_out_of_memory(self);
-            return;
         }
         break;
     }
 }
 
 static void signal_error(ELTN_Parser* self,
-                           ELTN_Error error, int line, int column) {
+                         ELTN_Error error, int line, int column) {
     self->event = ELTN_ERROR;
     capture_token_buffer(self);
     set_string_copy(self, self->text, self->text_len);
@@ -511,11 +508,10 @@ static bool expect_value(ELTN_Parser* self, ELTN_Token token) {
     default:
         return false;
     }
-    return false;
 }
 
-static void check_duplicate_key(ELTN_Parser* self, Key_Type type, int* lineptr,
-                                int* colptr) {
+static void check_duplicate_key(ELTN_Parser* self, Key_Type type,
+                                const int* lineptr, const int* colptr) {
     if (self->top != NULL) {
         if (Key_Set_has_key(self->top->keys, type, self->string,
                             self->string_len)) {
@@ -644,13 +640,14 @@ ELTN_API void ELTN_Parser_next(ELTN_Parser* self) {
         if (expect_table_start(self, token)) {
             self->no_defs = true;
             return;
-        } else if (expect_new_definition(self, token, &line, &column)) {
-            return;
-        } else if (expect_stream_end(self, token, &line, &column)) {
-            return;
-        } else {
-            signal_error_token(self, token, line, column);
         }
+        if (expect_new_definition(self, token, &line, &column)) {
+            return;
+        }
+        if (expect_stream_end(self, token, &line, &column)) {
+            return;
+        }
+        signal_error_token(self, token, line, column);
         break;
     case ELTN_COMMENT:
         // check what the previous (non-comment) event was ...
@@ -668,9 +665,8 @@ ELTN_API void ELTN_Parser_next(ELTN_Parser* self) {
         token = next_token(self, &line, &column);
         if (expect_value(self, token)) {
             return;
-        } else {
-            signal_error_token(self, token, line, column);
         }
+        signal_error_token(self, token, line, column);
         break;
     case ELTN_TABLE_END:
     case ELTN_VALUE_STRING:
@@ -683,39 +679,37 @@ ELTN_API void ELTN_Parser_next(ELTN_Parser* self) {
             if (!self->no_defs
                 && expect_new_definition(self, token, &line, &column)) {
                 return;
-            } else if (expect_stream_end(self, token, &line, &column)) {
-                return;
-            } else {
-                signal_error_token(self, token, line, column);
             }
+            if (expect_stream_end(self, token, &line, &column)) {
+                return;
+            }
+            signal_error_token(self, token, line, column);
         } else if (token == ELTN_TOKEN_COMMA || token == ELTN_TOKEN_SEMICOLON) {
             // bypass the (required) separator, unless this is the top level
-            // TODO: only semicolons or nothing at the definition level
             token = next_token(self, &line, &column);
             if (expect_new_entry(self, token, &line, &column)) {
                 return;
-            } else if (expect_table_end(self, token)) {
-                return;
-            } else {
-                signal_error_token(self, token, line, column);
             }
+            if (expect_table_end(self, token)) {
+                return;
+            }
+            signal_error_token(self, token, line, column);
         } else {
             if (expect_table_end(self, token)) {
                 return;
-            } else {
-                signal_error_token(self, token, line, column);
             }
+            signal_error_token(self, token, line, column);
         }
         break;
     case ELTN_TABLE_START:
         // expect new keys or values, or a table end
         if (expect_new_entry(self, token, &line, &column)) {
             return;
-        } else if (expect_table_end(self, token)) {
-            return;
-        } else {
-            signal_error_token(self, token, line, column);
         }
+        if (expect_table_end(self, token)) {
+            return;
+        }
+        signal_error_token(self, token, line, column);
         break;
     case ELTN_STREAM_END:
     case ELTN_ERROR:

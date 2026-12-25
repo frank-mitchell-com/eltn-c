@@ -73,6 +73,6 @@ bool ELTN_is_name_part(uint32_t c);
 
 bool ELTN_is_number_part(uint32_t c);
 
-bool ELTN_is_newline(const char8_t* str, size_t len);
+bool ELTN_is_newline(const char8_t * str, size_t len);
 
 #endif /* ELTN_STRING_UTILITIES */

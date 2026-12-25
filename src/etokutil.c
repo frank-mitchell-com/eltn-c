@@ -125,7 +125,6 @@ static void ELTN_quote_long_string(ELTN_Pool* h,
         (*outlenptr) = 0;
         return;
     }
-
     // scan instr for long quote marks
     for (int i = 0; i < BUFFER_SIZE; i++) {
         String_Buffer_clear(lqbuffer);
@@ -139,8 +138,7 @@ static void ELTN_quote_long_string(ELTN_Pool* h,
          * Can't use strstr() here because instr may not be null-terminated
          */
         if (strnstr
-            ((const char *)instr, inlen, (const char *)last_quote,
-             last_quote_len) == NULL) {
+            ((const char *)instr, inlen, last_quote, last_quote_len) == NULL) {
             quote_level = i;
             break;
         }
@@ -249,6 +247,7 @@ static size_t append_octal(const char8_t* instr, char8_t* buf,
 
     for (int i = 0; i < 3; i++) {
         char8_t c = *(instr + result);
+
         if (ELTN_is_octdigit(c)) {
             tmpbuf[i] = c;
             result++;
@@ -261,8 +260,7 @@ static size_t append_octal(const char8_t* instr, char8_t* buf,
     return result;
 }
 
-static size_t append_hex(const char8_t* instr, char8_t* buf,
-                         size_t* buflenptr) {
+static size_t append_hex(const char8_t* instr, char8_t* buf, size_t* buflenptr) {
     char8_t tmpbuf[3];
 
     if (!ELTN_is_hexdigit(instr[0]) || !ELTN_is_hexdigit(instr[1])) {
@@ -601,9 +599,10 @@ bool ELTN_is_letter(uint32_t c) {
 }
 
 bool ELTN_is_digit(uint32_t c) {
-    /*`
-     * Using a big switch statement because <ctype.h> functions
-     * depend on locale, while ELTN's idea of a letter doesn't.
+    /*
+       `
+       * Using a big switch statement because <ctype.h> functions
+       * depend on locale, while ELTN's idea of a letter doesn't.
      */
     switch (c) {
     case '0':
@@ -623,9 +622,10 @@ bool ELTN_is_digit(uint32_t c) {
 }
 
 bool ELTN_is_hexdigit(uint32_t c) {
-    /*`
-     * Using a big switch statement because <ctype.h> functions
-     * depend on locale, while ELTN's idea of a letter doesn't.
+    /*
+       `
+       * Using a big switch statement because <ctype.h> functions
+       * depend on locale, while ELTN's idea of a letter doesn't.
      */
     switch (c) {
     case '0':
@@ -657,9 +657,10 @@ bool ELTN_is_hexdigit(uint32_t c) {
 }
 
 bool ELTN_is_octdigit(uint32_t c) {
-    /*`
-     * Using a big switch statement because <ctype.h> functions
-     * depend on locale, while ELTN's idea of a letter doesn't.
+    /*
+       `
+       * Using a big switch statement because <ctype.h> functions
+       * depend on locale, while ELTN's idea of a letter doesn't.
      */
     switch (c) {
     case '0':
@@ -685,9 +686,10 @@ bool ELTN_is_name_part(uint32_t c) {
 }
 
 bool ELTN_is_number_part(uint32_t c) {
-    /*`
-     * Using a big switch statement because <ctype.h> functions
-     * depend on locale, while ELTN's idea of a letter doesn't.
+    /*
+       `
+       * Using a big switch statement because <ctype.h> functions
+       * depend on locale, while ELTN's idea of a letter doesn't.
      */
     switch (c) {
     case '.':

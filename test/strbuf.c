@@ -32,7 +32,7 @@ void string_buffer_core() {
     if (strbuf == NULL) {
         return;
     }
-        
+
     String_Buffer_append_string(strbuf, "This ", 5);
     String_Buffer_append_string(strbuf, "is ", 3);
     String_Buffer_append_char(strbuf, 'a');

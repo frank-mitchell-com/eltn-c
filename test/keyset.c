@@ -23,7 +23,7 @@
 #include "minctest.h"
 #include "ekeyset.h"
 
-void happy_path() {
+static void happy_path() {
     Key_Set* ks = Key_Set_new_with_pool(NULL);
 
     lok(Key_Set_add_key(ks, KEY_SET_STRING, (const char8_t *)"foo", 3));
@@ -37,7 +37,7 @@ void happy_path() {
     Key_Set_free(ks);
 }
 
-void iterator() {
+static void iterator() {
     Key_Set* ks = Key_Set_new_with_pool(NULL);
 
     lok(Key_Set_add_key(ks, KEY_SET_STRING, (const char8_t *)"foo", 3));
@@ -79,7 +79,7 @@ void iterator() {
     Key_Set_free(ks);
 }
 
-void resize() {
+static void resize() {
     Key_Set* ks = Key_Set_new_with_pool(NULL);
 
     int oldcap = (int)Key_Set_capacity(ks);

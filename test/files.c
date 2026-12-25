@@ -24,7 +24,7 @@
 #include "minctest.h"
 #include "eltn.h"
 
-void write_data(FILE* file, const char* data, size_t datalen) {
+static void write_data(FILE* file, const char* data, size_t datalen) {
     size_t writelen;
 
     writelen = fwrite(data, sizeof(char), datalen, file);
@@ -36,7 +36,7 @@ void write_data(FILE* file, const char* data, size_t datalen) {
     lequal(0, feof(file));
 }
 
-void read_data(FILE* file, char* buffer, size_t bufsize, size_t* readlenptr) {
+static void read_data(FILE* file, char* buffer, size_t bufsize, size_t* readlenptr) {
     rewind(file);
     lequal(0, ferror(file));
     lequal(0, feof(file));
@@ -46,7 +46,7 @@ void read_data(FILE* file, char* buffer, size_t bufsize, size_t* readlenptr) {
     lequal(0, ferror(file));
 }
 
-void file_smoke(void) {
+static void file_smoke(void) {
     FILE* file = tmpfile();
     const char* data = "this is a test.\nnothing to see here, move along.\n";
     size_t datalen = strlen(data);
@@ -63,7 +63,7 @@ void file_smoke(void) {
     fclose(file);
 }
 
-void file_read_eltn(void) {
+static void file_read_eltn(void) {
     FILE* file = tmpfile();
     const char* data = "{hello=\"world\"};\n";
     size_t datalen = strlen(data);
@@ -112,7 +112,7 @@ void file_read_eltn(void) {
     fclose(file);
 }
 
-void file_write_eltn() {
+static void file_write_eltn() {
     FILE* file = tmpfile();
     const char* expected = "{\n    hello = \"world\",\n};\n";
     size_t expectlen = strlen(expected);

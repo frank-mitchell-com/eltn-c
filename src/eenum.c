@@ -75,18 +75,17 @@ static const size_t ERROR_NAME_COUNT =
 
 static void name_to_string(const char* name, ELTN_Pool* pool, char** strptr,
                            size_t* sizeptr) {
-    size_t len = strlen(name);
+    const size_t len = strlen(name);
 
-    ELTN_copy_string(pool, (char8_t**)strptr, sizeptr,
-                     (const char8_t*) name, len);
+    ELTN_copy_string(pool, (char8_t **) strptr, sizeptr,
+                     (const char8_t *)name, len);
 }
 
 ELTN_API const char* ELTN_Event_name(ELTN_Event e) {
     if (e < ELTN_ERROR || e > ELTN_STREAM_END) {
         return "";
-    } else {
-        return EVENT_NAMES[e - ELTN_ERROR].name;
     }
+    return EVENT_NAMES[e - ELTN_ERROR].name;
 }
 
 ELTN_API void ELTN_Event_string(ELTN_Event e, ELTN_Pool* pool, char** strptr,
@@ -103,8 +102,8 @@ ELTN_API const char* ELTN_Error_name(ELTN_Error e) {
      * Unlike the Event enum, this enum is still being written, and I'm not
      * sure how it will end up.  So we'll  take a slightly slower way ...
      */
-    Name_Record key = { e, "" };
-    Name_Record* result =
+    const Name_Record key = { e, "" };
+    const Name_Record* result =
         bsearch(&key, ERROR_NAMES, ERROR_NAME_COUNT, sizeof(Name_Record),
                 key_cmp);
 

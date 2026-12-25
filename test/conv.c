@@ -37,7 +37,7 @@ typedef struct linkedlist {
 
 static list_t* _strhead = NULL;
 
-static void* stralloc(void* buf, size_t len, size_t csiz) {
+static void* stralloc(const void* buf, size_t len, size_t csiz) {
     void* result = calloc(len + 1, csiz);
 
     memcpy(result, buf, len * csiz);
@@ -74,7 +74,7 @@ static size_t ucslen(const char32_t* ucs) {
 
 static const char* ucs2cstr(const char32_t* ucs) {
     char buf[STRBUFSIZ];
-    size_t wlen = ucslen(ucs);
+    const size_t wlen = ucslen(ucs);
     size_t len = 0;
 
     memset(buf, 0, STRBUFSIZ * sizeof(char));
@@ -95,7 +95,7 @@ static size_t jcslen(const char16_t* jcs) {
 
 static const char* utf2cstr(const char* utf8str) {
     char buf[STRBUFSIZ];
-    size_t slen = strlen(utf8str);
+    const size_t slen = strlen(utf8str);
     size_t len = 0;
 
     memset(buf, 0, STRBUFSIZ);
@@ -108,11 +108,11 @@ static const char* utf2cstr(const char* utf8str) {
 static const char32_t* cstr2ucs(const char* s) {
     char32_t buf[STRBUFSIZ];
     char escbuf[ESCBUFSIZ];
-    size_t len = strlen(s);
+    const size_t len = strlen(s);
     size_t i = 0;
     size_t j = 0;
 
-    memset(buf, 0, STRBUFSIZ*sizeof(char32_t));
+    memset(buf, 0, STRBUFSIZ * sizeof(char32_t));
     while (i < len) {
         if (s[i] != '\\') {
             buf[j++] = (char32_t) s[i++];
@@ -128,7 +128,7 @@ static const char32_t* cstr2ucs(const char* s) {
                     if (cp == 0) {
                         cp = (char32_t) '?';
                     }
-                    buf[j++] = (char32_t) cp;
+                    buf[j++] = cp;
                     break;
                 }
             }
@@ -181,7 +181,7 @@ static void string_smoke() {
 
     lsequal("tsch\\u{fc}\\u{df}!", actual3);
 
-    for (list_t * head = _strhead; head != NULL; head = head->tail) {
+    for (const list_t * head = _strhead; head != NULL; head = head->tail) {
         count++;
     }
     lequal(10, count);
@@ -202,7 +202,7 @@ static void conv_char32_to_8() {
     memset(outbuf, 0, STRBUFSIZ);
 
     ELTN_Conv_to_char8(ELTN_UCS_4, insz * sizeof(char32_t), (char8_t *) inbuf,
-                    STRBUFSIZ, outbuf, &nread, &nwritten);
+                       STRBUFSIZ, outbuf, &nread, &nwritten);
     errcode = errno;
 
     lequal(0, errcode);
@@ -225,7 +225,7 @@ static void conv_char16_to_8() {
     memset(outbuf, 0, STRBUFSIZ);
 
     ELTN_Conv_to_char8(ELTN_UCS_2, insz * sizeof(char16_t), (char8_t *) inbuf,
-                    STRBUFSIZ, outbuf, &nread, &nwritten);
+                       STRBUFSIZ, outbuf, &nread, &nwritten);
     errcode = errno;
 
     lequal(0, errcode);

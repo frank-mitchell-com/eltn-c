@@ -62,7 +62,7 @@ size_t String_Buffer_length(String_Buffer* self) {
 static bool make_room(String_Buffer* self, size_t incr) {
     if (self->bytes == NULL || self->used + incr >= self->size) {
         size_t newsize = self->size + MAX(incr, INIT_BUFFER_SIZE);
-        char* result = (char *)ELTN_realloc(self->pool, self->bytes, newsize);
+        char* result = ELTN_realloc(self->pool, self->bytes, newsize);
 
         if (result == NULL) {
             self->memory_error = true;

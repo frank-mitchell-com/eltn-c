@@ -116,8 +116,7 @@ ELTN_API ELTN_Emitter* ELTN_Emitter_new() {
 }
 
 ELTN_API ELTN_Emitter* ELTN_Emitter_new_with_pool(ELTN_Pool* pool) {
-    ELTN_Emitter* result =
-        (ELTN_Emitter *) ELTN_alloc(pool, sizeof(ELTN_Emitter));
+    ELTN_Emitter* result = ELTN_alloc(pool, sizeof(ELTN_Emitter));
 
     if (result == NULL) {
         return NULL;
@@ -247,7 +246,7 @@ static void copy_path(ELTN_Emitter* self, ELTN_Pool* pool, char8_t** strptr,
     String_Buffer* path = String_Buffer_new_with_pool(pool);
     bool first = true;
 
-    for (Key_Stack_Frame * f = self->bottom; f != NULL; f = f->prev) {
+    for (const Key_Stack_Frame * f = self->bottom; f != NULL; f = f->prev) {
         if (f->last_key != NULL) {
             if (f->last_key[0] != '[' && !first) {
                 String_Buffer_append_char(path, '.');
@@ -283,7 +282,7 @@ static bool handle_possible_sequence(ELTN_Emitter* self) {
          * part of an implicit sequence in the table.
          * Treat this key *almost* like an explicit key.
          */
-        size_t newkey = ++(self->top->last_implicit_key);
+        const size_t newkey = ++(self->top->last_implicit_key);
         size_t len;
 
         memset(buffer, 0, sizeof(buffer));
@@ -402,7 +401,7 @@ ELTN_API bool ELTN_Emitter_key_string(ELTN_Emitter* self, const char* s,
             String_Buffer_append_char(outbuf, ']');
         }
         String_Buffer_append_string(outbuf, " = ", 3);
-        String_Buffer_to_string(outbuf, (char **)&outstr, &outlen);
+        String_Buffer_to_string(outbuf, &outstr, &outlen);
 
         if (String_Buffer_memory_error(outbuf)) {
             raise_error(self, ELTN_ERR_OUT_OF_MEMORY);
@@ -469,7 +468,7 @@ ELTN_API bool ELTN_Emitter_key_integer(ELTN_Emitter* self, long int i) {
 ELTN_API bool ELTN_Emitter_value_string(ELTN_Emitter* self, const char* s,
                                         size_t len) {
     String_Buffer* buffer;
-    char sep = (self->depth == 0) ? ';' : ',';
+    const char sep = (self->depth == 0) ? ';' : ',';
     char* quoted_string;
     char* full_string;
     size_t quoted_length, full_length;
@@ -497,7 +496,7 @@ ELTN_API bool ELTN_Emitter_value_string(ELTN_Emitter* self, const char* s,
 
 ELTN_API bool ELTN_Emitter_value_number(ELTN_Emitter* self, double n) {
     char buffer[INIT_BUFFER_SIZE];
-    char sep = (self->depth == 0) ? ';' : ',';
+    const char sep = (self->depth == 0) ? ';' : ',';
 
     if (has_error(self)) {
         return false;
@@ -515,7 +514,7 @@ ELTN_API bool ELTN_Emitter_value_number(ELTN_Emitter* self, double n) {
 
 ELTN_API bool ELTN_Emitter_value_integer(ELTN_Emitter* self, long int i) {
     char buffer[INIT_BUFFER_SIZE];
-    char sep = (self->depth == 0) ? ';' : ',';
+    const char sep = (self->depth == 0) ? ';' : ',';
 
     if (has_error(self)) {
         return false;
@@ -533,7 +532,7 @@ ELTN_API bool ELTN_Emitter_value_integer(ELTN_Emitter* self, long int i) {
 
 ELTN_API bool ELTN_Emitter_value_boolean(ELTN_Emitter* self, bool b) {
     char buffer[INIT_BUFFER_SIZE];
-    char sep = (self->depth == 0) ? ';' : ',';
+    const char sep = (self->depth == 0) ? ';' : ',';
 
     if (has_error(self)) {
         return false;
@@ -556,7 +555,7 @@ ELTN_API bool ELTN_Emitter_value_boolean(ELTN_Emitter* self, bool b) {
 
 ELTN_API bool ELTN_Emitter_value_nil(ELTN_Emitter* self) {
     char buffer[INIT_BUFFER_SIZE];
-    char sep = (self->depth == 0) ? ';' : ',';
+    const char sep = (self->depth == 0) ? ';' : ',';
 
     if (has_error(self)) {
         return false;
@@ -633,7 +632,7 @@ ELTN_API unsigned int ELTN_Emitter_current_depth(ELTN_Emitter* self) {
 
 ELTN_API void ELTN_Emitter_current_path(ELTN_Emitter* self, char** strptr,
                                         size_t* lenptr) {
-    copy_path(self, self->pool, (char8_t **)strptr, lenptr);
+    copy_path(self, self->pool, (char8_t **) strptr, lenptr);
 }
 
 ELTN_API ELTN_Error ELTN_Emitter_error_code(ELTN_Emitter* self) {
@@ -643,7 +642,7 @@ ELTN_API ELTN_Error ELTN_Emitter_error_code(ELTN_Emitter* self) {
 ELTN_API void ELTN_Emitter_error_path(ELTN_Emitter* self, char** strptr,
                                       size_t* lenptr) {
     if (self->error_path == NULL) {
-        ELTN_copy_c_string(self->pool, strptr, lenptr, (const char8_t*)"", 0);
+        ELTN_copy_c_string(self->pool, strptr, lenptr, (const char8_t *)"", 0);
     } else {
         ELTN_copy_c_string(self->pool, strptr, lenptr, self->error_path,
                            self->error_path_len);
@@ -686,9 +685,9 @@ typedef struct Length_Buffer {
 
 static int Length_Writer(void* state, const char* text, size_t size,
                          size_t* nwriteptr) {
-    Length_Buffer* buffer = (Length_Buffer *) state;
+    Length_Buffer* buffer = state;
 
-    (void) text;
+    (void)text;
 
     buffer->length += size;
     (*nwriteptr) = size;
@@ -703,7 +702,7 @@ ELTN_API ssize_t ELTN_Emitter_length(ELTN_Emitter* self) {
 
 static int String_Buffer_Writer(void* state, const char* text, size_t size,
                                 size_t* nwriteptr) {
-    String_Buffer* strbuf = (String_Buffer *) state;
+    String_Buffer* strbuf = state;
 
     String_Buffer_append_string(strbuf, text, size);
     (*nwriteptr) = size;
@@ -763,10 +762,10 @@ ELTN_API ssize_t ELTN_Emitter_write(ELTN_Emitter* self, ELTN_Writer writer,
         return -1;
     }
     // Assemble contents from stored events and flags
-    for (Node * node = self->first; node != NULL; node = node->next) {
+    for (const Node * node = self->first; node != NULL; node = node->next) {
 
         if (ELTN_Emitter_pretty_print(self) && end_of_line(last_event)) {
-            unsigned int spaces = node->depth * ELTN_Emitter_indent(self);
+            const unsigned int spaces = node->depth * ELTN_Emitter_indent(self);
             char* space_str = NULL;
             size_t space_siz = 0;
 

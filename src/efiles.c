@@ -34,7 +34,7 @@
 #define BUFSIZE   256
 
 
-static int File_Reader(void* state, ELTN_Pool * pool, char** strptr,
+static int File_Reader(void* state, ELTN_Pool* pool, char** strptr,
                        size_t* sizeptr) {
     FILE* fp;
     char* rbuf;
@@ -66,13 +66,13 @@ static int File_Reader(void* state, ELTN_Pool * pool, char** strptr,
     nread = fread(rbuf, sizeof(char), BUFSIZE, fp);
 
     if (nread == 0) {
-        int error = errno;
+        const int error = errno;
 
         ELTN_Pool_free(pool, rbuf);
         return error;
     }
-    (*strptr) = (char *)rbuf;
-    (*sizeptr) = (size_t)nread;
+    (*strptr) = rbuf;
+    (*sizeptr) = nread;
     return 0;
 }
 
@@ -99,7 +99,8 @@ static int File_Writer(void* state, const char* text, size_t size,
     }
 
     if (size == 0) {
-        int result = fflush(fp);
+        const int result = fflush(fp);
+
         return (result == 0) ? 0 : errno;
     }
 

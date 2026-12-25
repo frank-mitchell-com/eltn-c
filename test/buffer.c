@@ -44,10 +44,10 @@ static void Test_Buffer_init(Test_Buffer* self, const char8_t* data, int error) 
     self->error = error;
 }
 
-static int Test_Reader(void* ud, ELTN_Pool * pool, char** strptr,
+static int Test_Reader(void* ud, ELTN_Pool* pool, char** strptr,
                        size_t* sizeptr) {
-    Test_Buffer* self = (Test_Buffer *) ud;;
-    size_t old_idx = self->idx;
+    Test_Buffer* self = ud;
+    const size_t old_idx = self->idx;
     size_t size = 0;
     char* str = NULL;
 
@@ -74,7 +74,7 @@ static void read_all_buffer(ELTN_Buffer* buffer, char8_t* outbuf, size_t outlen)
     size_t i = 0;
 
     for (; i < outlen; i++) {
-        int32_t curr = ELTN_Buffer_next_char(buffer, true);
+        const int32_t curr = ELTN_Buffer_next_char(buffer, true);
 
         if (curr < 0) {
             break;
@@ -136,7 +136,7 @@ static void print_string(const char* label, const char8_t* str, size_t len,
 }
 */
 
-void buffer_smoke() {
+static void buffer_smoke() {
     ELTN_Buffer* buffer = ELTN_Buffer_new_with_pool(NULL);
 
     lok(buffer != NULL);
@@ -148,7 +148,7 @@ void buffer_smoke() {
     ELTN_Buffer_free(buffer);
 }
 
-void buffer_write() {
+static void buffer_write() {
     ELTN_Buffer* buffer = ELTN_Buffer_new_with_pool(NULL);
     const char* testdata = "hello world";
     const int testdatalen = strlen(testdata);
@@ -181,12 +181,12 @@ void buffer_write() {
 }
 
 
-void buffer_read() {
+static void buffer_read() {
     ELTN_Buffer* buffer = ELTN_Buffer_new_with_pool(NULL);
     const char* data = "this is a medium sized string.";
     Test_Buffer testbuf;
     char8_t outbuf[BUFFER_SIZE];
-    int status;
+    ssize_t status;
 
     Test_Buffer_init(&testbuf, (char8_t *) data, 0);
     status = ELTN_Buffer_read(buffer, Test_Reader, &testbuf);
@@ -198,7 +198,7 @@ void buffer_read() {
     ELTN_Buffer_free(buffer);
 }
 
-void buffer_ring_cycle() {
+static void buffer_ring_cycle() {
     ELTN_Buffer* buffer = ELTN_Buffer_new_with_pool(NULL);
     char8_t outbuf[BUFFER_SIZE];
 
@@ -242,7 +242,7 @@ void buffer_ring_cycle() {
     ELTN_Buffer_free(buffer);
 }
 
-void buffer_ring_resize() {
+static void buffer_ring_resize() {
     ELTN_Buffer* buffer = ELTN_Buffer_new_with_pool(NULL);
     char8_t outbuf[BUFFER_SIZE];
 
@@ -270,7 +270,7 @@ void buffer_ring_resize() {
     ELTN_Buffer_free(buffer);
 }
 
-void buffer_write_bom32() {
+static void buffer_write_bom32() {
     ELTN_Buffer* buffer = ELTN_Buffer_new_with_pool(NULL);
     const char32_t* testdata = U"\ufeffhello world";
     const char* expect = "hello world";
@@ -301,7 +301,7 @@ void buffer_write_bom32() {
     ELTN_Buffer_free(buffer);
 }
 
-void buffer_write_bom16() {
+static void buffer_write_bom16() {
     ELTN_Buffer* buffer = ELTN_Buffer_new_with_pool(NULL);
     const char16_t* testdata = u"\ufeffhello world";
     const char* expect = "hello world";
@@ -332,7 +332,7 @@ void buffer_write_bom16() {
     ELTN_Buffer_free(buffer);
 }
 
-void buffer_write_bom8() {
+static void buffer_write_bom8() {
     ELTN_Buffer* buffer = ELTN_Buffer_new_with_pool(NULL);
     const char* testdata = "\ufeffhello world";
     const char* expect = "hello world";

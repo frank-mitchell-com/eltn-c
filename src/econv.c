@@ -61,37 +61,41 @@ ELTN_Byte_Order ELTN_Conv_byte_order(size_t insz, const char8_t* inbuf,
          * machine.  Taking a word at a time compensates for the
          * big-endinanness or little-endianness of the host platform.
          */
-        uint32_t first_word = ((uint32_t *) inbuf)[0];
+        const uint32_t first_word = ((uint32_t *) inbuf)[0];
 
         if (first_word == 0x0000FEFF) {
             if (skipptr) {
                 *skipptr = 4;
             }
             return ELTN_UCS_4;
-        } else if (first_word == 0xFFFE0000) {
+        }
+        if (first_word == 0xFFFE0000) {
             if (skipptr) {
                 *skipptr = 4;
             }
             return ELTN_UCS_4_SWAP_4321;
-        } else if (first_word == 0xFEFF0000) {
+        }
+        if (first_word == 0xFEFF0000) {
             if (skipptr) {
                 *skipptr = 4;
             }
             return ELTN_UCS_4_SWAP_3412;
-        } else if (first_word == 0x0000FFEF) {
+        }
+        if (first_word == 0x0000FFEF) {
             if (skipptr) {
                 *skipptr = 4;
             }
             return ELTN_UCS_4_SWAP_2143;
         }
-        uint16_t first_half_word = ((uint16_t *) inbuf)[0];
+        const uint16_t first_half_word = ((uint16_t *) inbuf)[0];
 
         if (first_half_word == 0xFEFF) {
             if (skipptr) {
                 *skipptr = 2;
             }
             return ELTN_UCS_2;
-        } else if (first_half_word == 0xFFEF) {
+        }
+        if (first_half_word == 0xFFEF) {
             if (skipptr) {
                 *skipptr = 2;
             }
@@ -106,8 +110,8 @@ ELTN_Byte_Order ELTN_Conv_byte_order(size_t insz, const char8_t* inbuf,
 
 /* -------------------------- UTF-x Conversions -------------------------- */
 
-inline static void swap_bytes(char8_t* a, char8_t* b) {
-    char8_t tmp = *a;
+static void swap_bytes(char8_t* a, char8_t* b) {
+    const char8_t tmp = *a;
 
     *a = *b;
     *b = tmp;
@@ -130,16 +134,19 @@ static int write_utf8(char32_t cp, size_t outsz, char8_t* outbuf, size_t j) {
     if (cp <= 0x7f) {
         outbuf[j] = cp;
         return 1;
-    } else if (cp <= 0x7ff && j + 2 < outsz) {
+    }
+    if (cp <= 0x7ff && j + 2 < outsz) {
         outbuf[j + 0] = (uint8_t) (0xC0 | (0x1F & (cp >> 6)));
         outbuf[j + 1] = (uint8_t) (0x80 | (0x3F & cp));
         return 2;
-    } else if (cp <= 0xffff && j + 3 < outsz) {
+    }
+    if (cp <= 0xffff && j + 3 < outsz) {
         outbuf[j + 0] = (uint8_t) (0xE0 | (0x0F & (cp >> 12)));
         outbuf[j + 1] = (uint8_t) (0x80 | (0x3F & (cp >> 6)));
         outbuf[j + 2] = (uint8_t) (0x80 | (0x3F & cp));
         return 3;
-    } else if (cp <= 0x1fffff && j + 4 < outsz) {
+    }
+    if (cp <= 0x1fffff && j + 4 < outsz) {
         // Anything above 0x10ffff not defined by the Unicode Standard 
         // ... yet.
         outbuf[j + 0] = (uint8_t) (0xF0 | (0x07 & (cp >> 18)));
@@ -147,18 +154,20 @@ static int write_utf8(char32_t cp, size_t outsz, char8_t* outbuf, size_t j) {
         outbuf[j + 2] = (uint8_t) (0x80 | (0x3F & (cp >> 6)));
         outbuf[j + 3] = (uint8_t) (0x80 | (0x3F & cp));
         return 4;
-    } else if (cp <= 0x3fffff && j + 5 < outsz) {
+    }
+    if (cp <= 0x3fffff && j + 5 < outsz) {
         outbuf[j + 0] = (uint8_t) (0xF8 | (0x03 & (cp >> 24)));
         outbuf[j + 1] = (uint8_t) (0x80 | (0x3F & (cp >> 18)));
         outbuf[j + 2] = (uint8_t) (0x80 | (0x3F & (cp >> 12)));
         outbuf[j + 3] = (uint8_t) (0x80 | (0x3F & (cp >> 6)));
         outbuf[j + 4] = (uint8_t) (0x80 | (0x3F & cp));
         return 5;
-    } else if (cp <= 0x7fffff && j + 6 < outsz) {
-        outbuf[j + 0] = (uint8_t) (0xFC | (0x01 & (cp >> 24)));
-        outbuf[j + 1] = (uint8_t) (0x80 | (0x3F & (cp >> 18)));
-        outbuf[j + 2] = (uint8_t) (0x80 | (0x3F & (cp >> 12)));
-        outbuf[j + 3] = (uint8_t) (0x80 | (0x3F & (cp >> 6)));
+    }
+    if (cp <= 0x7fffff && j + 6 < outsz) {
+        outbuf[j + 0] = (uint8_t) (0xFC | (0x01 & (cp >> 30)));
+        outbuf[j + 1] = (uint8_t) (0x80 | (0x3F & (cp >> 24)));
+        outbuf[j + 2] = (uint8_t) (0x80 | (0x3F & (cp >> 18)));
+        outbuf[j + 3] = (uint8_t) (0x80 | (0x3F & (cp >> 12)));
         outbuf[j + 4] = (uint8_t) (0x80 | (0x3F & (cp >> 6)));
         outbuf[j + 5] = (uint8_t) (0x80 | (0x3F & cp));
         return 6;
@@ -167,15 +176,15 @@ static int write_utf8(char32_t cp, size_t outsz, char8_t* outbuf, size_t j) {
     return 0;
 }
 
-static inline bool is_high_surrogate(char16_t v) {
+static bool is_high_surrogate(char16_t v) {
     return v >= 0xD800 && v <= 0xDBFF;
 }
 
-static inline bool is_low_surrogate(char16_t v) {
+static bool is_low_surrogate(char16_t v) {
     return v >= 0xDC00 && v <= 0xDFFF;
 }
 
-static inline bool is_surrogate(char16_t v) {
+static bool is_surrogate(char16_t v) {
     return v >= 0xD800 && v <= 0xDFFF;
 }
 
@@ -189,7 +198,7 @@ static int read_utf16(char32_t* cpp, size_t insz, const char16_t* inbuf,
     if (i > insz) {
         return 0;
     }
-    char32_t cp = inbuf[i];
+    const char32_t cp = inbuf[i];
 
     if (!is_surrogate(cp)) {
         (*cpp) = cp;
@@ -198,7 +207,7 @@ static int read_utf16(char32_t* cpp, size_t insz, const char16_t* inbuf,
         if (i + 1 > insz) {
             return 0;
         }
-        char32_t cp2 = inbuf[i + 1];
+        const char32_t cp2 = inbuf[i + 1];
 
         if (is_high_surrogate(cp) && is_low_surrogate(cp2)) {
             (*cpp) = surrogate_pair(cp, cp2);
@@ -213,8 +222,8 @@ static int read_utf16(char32_t* cpp, size_t insz, const char16_t* inbuf,
     }
 }
 
-size_t ELTN_Conv_char16_to_8(size_t insz, const char16_t* inbuf, size_t outsz,
-                             char8_t* outbuf) {
+static size_t ELTN_Conv_char16_to_8(size_t insz, const char16_t* inbuf,
+                                    size_t outsz, char8_t* outbuf) {
     size_t i = 0;
     size_t j = 0;
 
@@ -237,13 +246,13 @@ size_t ELTN_Conv_char16_to_8(size_t insz, const char16_t* inbuf, size_t outsz,
     return j;
 }
 
-size_t ELTN_Conv_char32_to_8(size_t insz, const char32_t* inbuf, size_t outsz,
-                             char8_t* outbuf) {
+static size_t ELTN_Conv_char32_to_8(size_t insz, const char32_t* inbuf,
+                                    size_t outsz, char8_t* outbuf) {
     size_t i;
     size_t j = 0;
 
     for (i = 0; i < insz && j < outsz; i++) {
-        int incj = write_utf8(inbuf[i], outsz, outbuf, j);
+        const int incj = write_utf8(inbuf[i], outsz, outbuf, j);
 
         if (incj <= 0) {
             break;

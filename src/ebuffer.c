@@ -62,7 +62,7 @@ void ELTN_Buffer_free(ELTN_Buffer* self) {
 }
 
 ELTN_Buffer* ELTN_Buffer_new_with_pool(ELTN_Pool* pool) {
-    ELTN_Buffer* result = (ELTN_Buffer *) ELTN_alloc(pool, sizeof(ELTN_Buffer));
+    ELTN_Buffer* result = ELTN_alloc(pool, sizeof(ELTN_Buffer));
 
     if (result == NULL) {
         return NULL;
@@ -103,8 +103,7 @@ ELTN_API bool ELTN_Buffer_set_capacity(ELTN_Buffer* self, size_t newcap) {
     }
 
     if (length == 0) {
-        char8_t* newbuf =
-            (char8_t *) ELTN_realloc(self->pool, self->buffer, newcap);
+        char8_t* newbuf = ELTN_realloc(self->pool, self->buffer, newcap);
 
         if (newbuf == NULL) {
             return false;
@@ -114,7 +113,7 @@ ELTN_API bool ELTN_Buffer_set_capacity(ELTN_Buffer* self, size_t newcap) {
         self->tail = newbuf;
         self->bufsize = newcap;
     } else {
-        char8_t* newbuf = (char8_t *) ELTN_alloc(self->pool, newcap);
+        char8_t* newbuf = ELTN_alloc(self->pool, newcap);
 
         if (newbuf == NULL) {
             return false;
@@ -122,8 +121,8 @@ ELTN_API bool ELTN_Buffer_set_capacity(ELTN_Buffer* self, size_t newcap) {
         if (self->head < self->tail) {
             memcpy(newbuf, self->head, length);
         } else {
-            size_t taillen = self->tail - self->buffer;
-            size_t headlen = length - taillen;
+            const size_t taillen = self->tail - self->buffer;
+            const size_t headlen = length - taillen;
 
             memcpy(newbuf, self->head, headlen);
             memcpy(newbuf + headlen, self->buffer, taillen);
@@ -149,7 +148,7 @@ static ssize_t read_into_buffer(ELTN_Buffer* self) {
     ssize_t writeresult;
     size_t readsize = 0;
     char* text = NULL;
-    int errcode =
+    const int errcode =
         self->reader(self->reader_state, self->pool, &text, &readsize);
 
     if (text == NULL) {
@@ -215,14 +214,14 @@ ELTN_API ssize_t ELTN_Buffer_write(ELTN_Buffer* self, const char* text,
      */
     if (self->byteorder == ELTN_UNKNOWN) {
         convtext = (char8_t *) text;
-        convlen = (size_t)len;
+        convlen = len;
         convfree = false;
     } else if (self->byteorder == ELTN_BYTE) {
         convtext = (char8_t *) (text + skip);
-        convlen = (size_t)len - skip;
+        convlen = len - skip;
         convfree = false;
     } else {
-        size_t bufsize = len * 4;
+        const size_t bufsize = len * 4;
         size_t nread, nwrite;
 
         do {
@@ -244,7 +243,8 @@ ELTN_API ssize_t ELTN_Buffer_write(ELTN_Buffer* self, const char* text,
      * In multithreaded variant, would block until buffer read instead.
      */
     if (currlen + convlen >= ELTN_Buffer_capacity(self)) {
-        bool status = ELTN_Buffer_set_capacity(self, (currlen + convlen) * 2);
+        const bool status =
+            ELTN_Buffer_set_capacity(self, (currlen + convlen) * 2);
 
         if (!status) {
             if (convfree) {
@@ -261,8 +261,8 @@ ELTN_API ssize_t ELTN_Buffer_write(ELTN_Buffer* self, const char* text,
         memmove(self->tail, convtext, convlen);
         self->tail += convlen;
     } else {
-        size_t headlen = self->buffer + self->bufsize - self->tail;
-        size_t taillen = convlen - headlen;
+        const size_t headlen = self->buffer + self->bufsize - self->tail;
+        const size_t taillen = convlen - headlen;
 
         memmove(self->tail, convtext, headlen);
         memmove(self->buffer, convtext + headlen, taillen);
@@ -283,7 +283,7 @@ static int32_t next_byte(ELTN_Buffer* self, bool consume) {
     if (self->head == self->tail) {
         return -1;
     }
-    char8_t c = *(self->head);
+    const char8_t c = *(self->head);
 
     if (consume) {
         self->length--;
@@ -313,7 +313,7 @@ static bool ensure_more_bytes(ELTN_Buffer* self) {
 }
 
 int32_t ELTN_Buffer_next_char(void* state, bool consume) {
-    ELTN_Buffer* self = (ELTN_Buffer *) state;
+    ELTN_Buffer* self = state;
 
     if (ELTN_Buffer_length(self) == 0) {
         if (!ensure_more_bytes(self)) {

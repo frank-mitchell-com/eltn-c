@@ -53,7 +53,7 @@ struct ELTN_Lexer {
 };
 
 ELTN_Lexer* ELTN_Lexer_new_with_pool(ELTN_Pool* pool) {
-    ELTN_Lexer* self = (ELTN_Lexer *) ELTN_alloc(pool, sizeof(ELTN_Lexer));
+    ELTN_Lexer* self = ELTN_alloc(pool, sizeof(ELTN_Lexer));
 
     if (self == NULL) {
         return NULL;
@@ -310,9 +310,8 @@ static ELTN_Token consume_until_end_of_comment(ELTN_Lexer* self) {
     }
     if (is_long_start) {
         return is_long_end ? ELTN_TOKEN_LONG_COMMENT : ELTN_TOKEN_INVALID;
-    } else {
-        return ELTN_TOKEN_COMMENT;
     }
+    return ELTN_TOKEN_COMMENT;
 }
 
 static ELTN_Token parse_long_string(ELTN_Lexer* self) {
@@ -359,18 +358,16 @@ static ELTN_Token parse_number(ELTN_Lexer* self) {
 
         if (trunc(test) != test || token_buffer_contains(self, '.')) {
             return ELTN_TOKEN_NUMBER;
-        } else {
-            /*
-             * Parse the number *again* to see if it was written as an integer
-             */
-            test2 = strtol((const char *)self->token_buffer, &ptr, 0);
-            (void) test2;
-            if (ptr != (char *)self->token_buffer_tail) {
-                return ELTN_TOKEN_NUMBER;
-            } else {
-                return ELTN_TOKEN_INTEGER;
-            }
         }
+        /*
+         * Parse the number *again* to see if it was written as an integer
+         */
+        test2 = strtol((const char *)self->token_buffer, &ptr, 0);
+        (void)test2;
+        if (ptr != (char *)self->token_buffer_tail) {
+            return ELTN_TOKEN_NUMBER;
+        }
+        return ELTN_TOKEN_INTEGER;
     }
 
     return ELTN_TOKEN_INVALID;
@@ -482,15 +479,17 @@ ELTN_Token ELTN_Lexer_next_token(ELTN_Lexer* self, int* lineptr, int* colptr) {
 
             if (token_buffer_equals(self, "true")) {
                 return ELTN_TOKEN_BOOLEAN_TRUE;
-            } else if (token_buffer_equals(self, "false")) {
-                return ELTN_TOKEN_BOOLEAN_FALSE;
-            } else if (token_buffer_equals(self, "nil")) {
-                return ELTN_TOKEN_NIL;
-            } else if (token_buffer_is_keyword(self)) {
-                return ELTN_TOKEN_INVALID;
-            } else {
-                return ELTN_TOKEN_NAME;
             }
+            if (token_buffer_equals(self, "false")) {
+                return ELTN_TOKEN_BOOLEAN_FALSE;
+            }
+            if (token_buffer_equals(self, "nil")) {
+                return ELTN_TOKEN_NIL;
+            }
+            if (token_buffer_is_keyword(self)) {
+                return ELTN_TOKEN_INVALID;
+            }
+            return ELTN_TOKEN_NAME;
         }
         return (curr < 0) ? ELTN_TOKEN_EOF : ELTN_TOKEN_INVALID;
     }

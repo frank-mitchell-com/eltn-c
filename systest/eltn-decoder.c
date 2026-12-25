@@ -66,7 +66,7 @@ typedef struct Event_Record {
  * @result an Event_Record capturing the Parser's current state.
  */
 static Event_Record* Event_Record_new(ELTN_Parser* parser) {
-    Event_Record* result = (Event_Record *) malloc(sizeof(Event_Record));
+    Event_Record* result = malloc(sizeof(Event_Record));
     char* string_value;
     size_t string_length;
 
@@ -160,7 +160,7 @@ static String_Buffer* String_Buffer_new() {
 static void make_room(String_Buffer* self, size_t incr) {
     if (self->bytes == NULL || self->used + incr >= self->size) {
         size_t newsize = self->size + MAX(incr, INIT_BUFFER_SIZE);
-        char* result = (char *)realloc(self->bytes, newsize);
+        char* result = realloc(self->bytes, newsize);
 
         if (result == NULL) {
             fprintf(stderr, "Cannot allocate more memory; exiting ...");

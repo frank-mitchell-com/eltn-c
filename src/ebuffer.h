@@ -29,11 +29,11 @@
 
 ELTN_Buffer* ELTN_Buffer_new_with_pool(ELTN_Pool * pool);
 
-size_t ELTN_Buffer_length(ELTN_Buffer * s);
+size_t ELTN_Buffer_length(ELTN_Buffer * self);
 
-ssize_t ELTN_Buffer_read(ELTN_Buffer * s, ELTN_Reader reader, void* ud);
+ssize_t ELTN_Buffer_read(ELTN_Buffer * self, ELTN_Reader reader, void* ud);
 
-int32_t ELTN_Buffer_next_char(void* s, bool consume);
+int32_t ELTN_Buffer_next_char(void* self, bool consume);
 
 void ELTN_Buffer_free(ELTN_Buffer * self);
 

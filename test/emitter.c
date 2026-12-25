@@ -324,7 +324,8 @@ void emitter_all_value_types() {
     const char* expected =
         "{\n"
         "    \"string\",\n"
-        "    5.5,\n" "    3,\n" "    true,\n" "    false,\n" "    nil,\n" "};\n";
+        "    5.5,\n" "    3,\n" "    true,\n" "    false,\n" "    nil,\n"
+        "};\n";
     const int explen = strlen(expected);
 
     IS_OK(ELTN_Emitter_table_start(emitter));

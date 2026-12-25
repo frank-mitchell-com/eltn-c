@@ -32,9 +32,10 @@ void string_quotes() {
     const char* data = "\"this is a quoted string\"";
     const char* expect = "this is a quoted string";
 
-    ELTN_unescape_quoted_string(NULL, (const char8_t*)data, strlen(data), &str, &len);
+    ELTN_unescape_quoted_string(NULL, (const char8_t *)data, strlen(data), &str,
+                                &len);
     lequal((int)strlen(expect), (int)len);
-    lsequal(expect, (const char*)str);
+    lsequal(expect, (const char *)str);
     ELTN_Pool_free(NULL, str);
 }
 
@@ -44,9 +45,10 @@ void string_simple_escapes() {
     const char* data = "'\\'\\a\\b\\f\\n\\r\\t\\v\\\\\\\"'";
     const char* expect = "'\a\b\f\n\r\t\v\\\"";
 
-    ELTN_unescape_quoted_string(NULL, (const char8_t*)data, strlen(data), &str, &len);
+    ELTN_unescape_quoted_string(NULL, (const char8_t *)data, strlen(data), &str,
+                                &len);
     lequal((int)strlen(expect), (int)len);
-    lsequal(expect, (const char*)str);
+    lsequal(expect, (const char *)str);
     ELTN_Pool_free(NULL, str);
 }
 
@@ -56,9 +58,10 @@ void string_escaped_newline() {
     const char* data = "'this text has \\\nan escaped newline'";
     const char* expect = "this text has \nan escaped newline";
 
-    ELTN_unescape_quoted_string(NULL, (const char8_t *)data, strlen(data), &str, &len);
+    ELTN_unescape_quoted_string(NULL, (const char8_t *)data, strlen(data), &str,
+                                &len);
     lequal((int)strlen(expect), (int)len);
-    lsequal(expect, (const char*)str);
+    lsequal(expect, (const char *)str);
     ELTN_Pool_free(NULL, str);
 }
 
@@ -68,9 +71,10 @@ void string_backslash_z() {
     const char* data = "'this text has \\z \n\t     no newline'";
     const char* expect = "this text has no newline";
 
-    ELTN_unescape_quoted_string(NULL, (const char8_t *)data, strlen(data), &str, &len);
+    ELTN_unescape_quoted_string(NULL, (const char8_t *)data, strlen(data), &str,
+                                &len);
     lequal((int)strlen(expect), (int)len);
-    lsequal(expect, (const char*)str);
+    lsequal(expect, (const char *)str);
     ELTN_Pool_free(NULL, str);
 }
 
@@ -80,9 +84,10 @@ void string_hex_escapes() {
     const char* data = "'this text had \\x68\\x65\\x78 escapes\\x2e\\x2e\\x2E'";
     const char* expect = "this text had hex escapes...";
 
-    ELTN_unescape_quoted_string(NULL, (const char8_t *)data, strlen(data), &str, &len);
+    ELTN_unescape_quoted_string(NULL, (const char8_t *)data, strlen(data), &str,
+                                &len);
     lequal((int)strlen(expect), (int)len);
-    lsequal(expect, (const char*)str);
+    lsequal(expect, (const char *)str);
     ELTN_Pool_free(NULL, str);
 }
 
@@ -92,9 +97,10 @@ void string_octal_escapes() {
     const char* data = "'this text had octal escapes\\56\\056\\056\\0'";
     const char* expect = "this text had octal escapes...\0";
 
-    ELTN_unescape_quoted_string(NULL, (const char8_t *)data, strlen(data), &str, &len);
+    ELTN_unescape_quoted_string(NULL, (const char8_t *)data, strlen(data), &str,
+                                &len);
     lequal((int)strlen(expect) + 1, (int)len);
-    lsequal(expect, (const char*)str);
+    lsequal(expect, (const char *)str);
     ELTN_Pool_free(NULL, str);
 }
 
@@ -105,23 +111,23 @@ void string_unicode_escapes() {
         "'this text has unicode:\\u{a}\\u{A9}\\u{1e9e}\\u{1047F}'";
     const char* expect = "this text has unicode:\n\u00A9\u1e9e\U0001047F";
 
-    ELTN_unescape_quoted_string(NULL, (const char8_t *)data, strlen(data), &str, &len);
+    ELTN_unescape_quoted_string(NULL, (const char8_t *)data, strlen(data), &str,
+                                &len);
     lequal((int)strlen(expect), (int)len);
-    lsequal(expect, (const char*)str);
+    lsequal(expect, (const char *)str);
     ELTN_Pool_free(NULL, str);
 }
 
 void long_string_quotes() {
     char8_t* str;
     size_t len;
-    const char* data =
-        "[==[\nthis is a\nshort long string\n]==]";
+    const char* data = "[==[\nthis is a\nshort long string\n]==]";
     const char* expect = "this is a\nshort long string\n";
 
     ELTN_unquote_long_string(NULL, (const char8_t *)data, strlen(data),
                              &str, &len);
     lequal((int)strlen(expect), (int)len);
-    lsequal(expect, (const char*)str);
+    lsequal(expect, (const char *)str);
     ELTN_Pool_free(NULL, str);
 }
 
@@ -134,46 +140,43 @@ void long_string_short() {
     ELTN_unquote_long_string(NULL, (const char8_t *)data, strlen(data),
                              &str, &len);
     lequal((int)strlen(expect), (int)len);
-    lsequal(expect, (const char*)str);
+    lsequal(expect, (const char *)str);
     ELTN_Pool_free(NULL, str);
 }
 
 void comment_content() {
     char8_t* str;
     size_t len;
-    const char* data =
-        "-- this is a simple comment\n";
+    const char* data = "-- this is a simple comment\n";
     const char* expect = " this is a simple comment";
 
     ELTN_trim_comment(NULL, (const char8_t *)data, strlen(data), &str, &len);
     lequal((int)strlen(expect), (int)len);
-    lsequal(expect, (const char*)str);
+    lsequal(expect, (const char *)str);
     ELTN_Pool_free(NULL, str);
 }
 
 void long_comment_content() {
     char8_t* str;
     size_t len;
-    const char* data =
-        "--[[\nthis is a long\ncomment\n]]";
+    const char* data = "--[[\nthis is a long\ncomment\n]]";
     const char* expect = "this is a long\ncomment\n";
 
     ELTN_trim_comment(NULL, (const char8_t *)data, strlen(data), &str, &len);
     lequal((int)strlen(expect), (int)len);
-    lsequal(expect, (const char*)str);
+    lsequal(expect, (const char *)str);
     ELTN_Pool_free(NULL, str);
 }
 
 void long_comment_not() {
     char8_t* str;
     size_t len;
-    const char* data =
-        "--[oh] this is not a long comment\n";
+    const char* data = "--[oh] this is not a long comment\n";
     const char* expect = "[oh] this is not a long comment";
 
     ELTN_trim_comment(NULL, (const char8_t *)data, strlen(data), &str, &len);
     lequal((int)strlen(expect), (int)len);
-    lsequal(expect, (const char*)str);
+    lsequal(expect, (const char *)str);
     ELTN_Pool_free(NULL, str);
 }
 
@@ -185,7 +188,7 @@ void quoted_string() {
     size_t actual_len = 0;
 
     ELTN_quote_string(NULL, (const char8_t *)input, strlen(input),
-                      (char8_t **)&actual, &actual_len);
+                      (char8_t **) & actual, &actual_len);
     lequal(expectlen, (int)actual_len);
     lok(actual != NULL);
     if (actual != NULL) {
@@ -202,7 +205,7 @@ void quoted_string_escapes() {
     size_t actual_len = 0;
 
     ELTN_quote_string(NULL, (const char8_t *)input, strlen(input),
-                      (char8_t **)&actual, &actual_len);
+                      (char8_t **) & actual, &actual_len);
     lequal(expectlen, (int)actual_len);
     lok(actual != NULL);
     if (actual != NULL) {
@@ -219,7 +222,7 @@ void quoted_string_with_utf8() {
     size_t actual_len = 0;
 
     ELTN_quote_string(NULL, (const char8_t *)input, strlen(input),
-                      (char8_t **)&actual, &actual_len);
+                      (char8_t **) & actual, &actual_len);
     lequal(expectlen, (int)actual_len);
     lok(actual != NULL);
     if (actual != NULL) {
@@ -235,8 +238,8 @@ void quoted_string_with_latin1() {
     char* actual = NULL;
     size_t actual_len = 0;
 
-    ELTN_quote_string(NULL, (const char8_t*)input, strlen(input),
-                      (char8_t**)&actual, &actual_len);
+    ELTN_quote_string(NULL, (const char8_t *)input, strlen(input),
+                      (char8_t **) & actual, &actual_len);
     lequal(expectlen, (int)actual_len);
     lok(actual != NULL);
     if (actual != NULL) {
@@ -246,22 +249,21 @@ void quoted_string_with_latin1() {
 }
 
 void quoted_long_string() {
-    const char* input = 
+    const char* input =
         "This is a long string both syntactically\n"
         "and in fact, since it contains [[confusing]] long quotes"
         "[=[inside it]=]";
-    const char* expect = 
-        "[==[" 
+    const char* expect =
+        "[==["
         "This is a long string both syntactically\n"
         "and in fact, since it contains [[confusing]] long quotes"
-        "[=[inside it]=]"
-        "]==]";
+        "[=[inside it]=]" "]==]";
     int expectlen = (int)strlen(expect);
     char* actual = NULL;
     size_t actual_len = 0;
 
-    ELTN_quote_string(NULL, (const char8_t*)input, strlen(input),
-                      (char8_t**)&actual, &actual_len);
+    ELTN_quote_string(NULL, (const char8_t *)input, strlen(input),
+                      (char8_t **) & actual, &actual_len);
     lequal(expectlen, (int)actual_len);
     lok(actual != NULL);
     if (actual != NULL) {
@@ -271,16 +273,14 @@ void quoted_long_string() {
 }
 
 void formatted_comment() {
-    const char* input = 
-        "This is a short comment with no newlines";
-    const char* expect = 
-        "-- This is a short comment with no newlines\n";
+    const char* input = "This is a short comment with no newlines";
+    const char* expect = "-- This is a short comment with no newlines\n";
     int expectlen = (int)strlen(expect);
     char* actual = NULL;
     size_t actual_len = 0;
 
-    ELTN_format_comment(NULL, (const char8_t*)input, strlen(input),
-                        (char8_t**)&actual, &actual_len);
+    ELTN_format_comment(NULL, (const char8_t *)input, strlen(input),
+                        (char8_t **) & actual, &actual_len);
     lequal(expectlen, (int)actual_len);
     lok(actual != NULL);
     if (actual != NULL) {
@@ -290,22 +290,21 @@ void formatted_comment() {
 }
 
 void formatted_long_comment() {
-    const char* input = 
+    const char* input =
         "This is a long string both syntactically\n"
         "and in fact, since it contains [[confusing]] long quotes"
         "[=[inside it]=]";
-    const char* expect = 
-        "--[==[" 
+    const char* expect =
+        "--[==["
         "This is a long string both syntactically\n"
         "and in fact, since it contains [[confusing]] long quotes"
-        "[=[inside it]=]"
-        "]==]";
+        "[=[inside it]=]" "]==]";
     int expectlen = (int)strlen(expect);
     char* actual = NULL;
     size_t actual_len = 0;
 
-    ELTN_format_comment(NULL, (const char8_t*)input, strlen(input),
-                        (char8_t**)&actual, &actual_len);
+    ELTN_format_comment(NULL, (const char8_t *)input, strlen(input),
+                        (char8_t **) & actual, &actual_len);
     lequal(expectlen, (int)actual_len);
     lok(actual != NULL);
     if (actual != NULL) {

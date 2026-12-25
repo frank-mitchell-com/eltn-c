@@ -36,7 +36,7 @@
 /**
  * @file
  *
- * A version of the ELTN Encoder that uses the minimalist `jzmn` JSON parser
+ * A version of the ELTN Encoder that uses the minimalist `jsmn` JSON parser
  * to convert JSON in a particular schema into ELTN.
  */
 
@@ -81,7 +81,7 @@ static void* xrealloc(void* oldptr, size_t newsize) {
 /*---------------------------- JSMN PARSING ------------------------------*/
 
 /**
- * Encapsulation of all data required for jasm.
+ * Encapsulation of all data required for jsmn.
  */
 typedef struct {
     const char* filestr;
@@ -221,11 +221,13 @@ static size_t write_utf8(uint32_t cp, unsigned char* outbuf, size_t outsz) {
     if (cp <= 0x7f) {
         outbuf[0] = (unsigned char)cp;
         return 1;
-    } else if (cp <= 0x7ff && 2 < outsz) {
+    }
+    if (cp <= 0x7ff && 2 < outsz) {
         outbuf[0] = (unsigned char)(0xC0 | (0x1F & (cp >> 6)));
         outbuf[1] = (unsigned char)(0x80 | (0x3F & cp));
         return 2;
-    } else if (cp <= 0xffff && 3 < outsz) {
+    }
+    if (cp <= 0xffff && 3 < outsz) {
         outbuf[0] = (unsigned char)(0xE0 | (0x0F & (cp >> 12)));
         outbuf[1] = (unsigned char)(0x80 | (0x3F & (cp >> 6)));
         outbuf[2] = (unsigned char)(0x80 | (0x3F & cp));
@@ -257,7 +259,7 @@ static int append_unicode(const char* instr, char* buf, size_t* buflenptr) {
     tmpbuf[2] = instr[2];
     tmpbuf[3] = instr[3];
     tmpbuf[4] = '\0';
-    cp = (uint32_t) (0xFFFF & strtol((const char *)tmpbuf, NULL, 16));
+    cp = (uint32_t) (0xFFFF & strtol(tmpbuf, NULL, 16));
 
     cplen = write_utf8(cp, (unsigned char *)buf + (*buflenptr), *buflenptr);
     (*buflenptr) += cplen;
@@ -600,10 +602,9 @@ static void parse_json(jsmn_parser* pptr, const char* filestr,
     unsigned int tokcount = 8;
 
     do {
-        int parser_result;
-
         *tok = xrealloc(*tok, tokcount * sizeof(jsmntok_t));
-        parser_result = jsmn_parse(pptr, filestr, filesiz, *tok, tokcount);
+        const int parser_result =
+            jsmn_parse(pptr, filestr, filesiz, *tok, tokcount);
 
         if (parser_result >= 0) {
             break;

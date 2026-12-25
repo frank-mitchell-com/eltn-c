@@ -23,13 +23,13 @@
 #include "minctest.h"
 #include "eltn.h"
 
-void event_name() {
+static void event_name() {
     lsequal("ELTN_ERROR", ELTN_Event_name(ELTN_ERROR));
     lsequal("ELTN_KEY_INTEGER", ELTN_Event_name(ELTN_KEY_INTEGER));
     lsequal("ELTN_STREAM_END", ELTN_Event_name(ELTN_STREAM_END));
 }
 
-void error_name() {
+static void error_name() {
     lsequal("ELTN_ERR_UNKNOWN", ELTN_Error_name(ELTN_ERR_UNKNOWN));
     lsequal("ELTN_OK", ELTN_Error_name(ELTN_OK));
     lsequal("ELTN_ERR_DUPLICATE_KEY", ELTN_Error_name(ELTN_ERR_DUPLICATE_KEY));

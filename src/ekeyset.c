@@ -145,7 +145,7 @@ static uint_fast64_t hash_string(const char8_t* str, size_t len) {
     int_fast64_t p_pow = 1;
 
     for (size_t i = 0; i < len; i++) {
-        char8_t c = str[i];
+        const char8_t c = str[i];
 
         hash_value = (hash_value + (c - 'a' + 1) * p_pow) % m;
         p_pow = (p_pow * p) % m;
@@ -227,8 +227,8 @@ static bool add_key(Key_Set* self, const Key* p) {
 }
 
 static void resize(Key_Set* self) {
-    size_t oldlen = self->arraysize;
-    size_t newlen = oldlen * 2 + 1;
+    const size_t oldlen = self->arraysize;
+    const size_t newlen = oldlen * 2 + 1;
     Key* oldarray = self->array;
     Key* newarray = ELTN_alloc(self->pool, newlen * sizeof(Key));
 
@@ -261,7 +261,7 @@ bool Key_Set_add_key(Key_Set* self, Key_Type t, const char8_t* str, size_t len) 
         return false;
     }
 
-    if ((self->nitems + 1) >= TABLE_LOAD * self->arraysize) {
+    if ((double)(self->nitems + 1) >= TABLE_LOAD * (double)self->arraysize) {
         resize(self);
     }
 
@@ -273,8 +273,8 @@ bool Key_Set_add_key(Key_Set* self, Key_Type t, const char8_t* str, size_t len) 
 }
 
 Key_Set_Iterator* Key_Set_iterator(Key_Set* self) {
-    Key_Set_Iterator* iter =
-        (Key_Set_Iterator *) ELTN_alloc(self->pool, sizeof(Key_Set_Iterator));
+    Key_Set_Iterator* iter = ELTN_alloc(self->pool, sizeof(Key_Set_Iterator));
+
     if (iter == NULL) {
         return NULL;
     }
@@ -293,7 +293,7 @@ Key_Set_Iterator* Key_Set_iterator(Key_Set* self) {
     ssize_t j = 0;
 
     for (size_t i = 0; i < self->arraysize && j < iter->length; i++) {
-        Key* p = &(self->array[i]);
+        const Key* p = &(self->array[i]);
 
         if (p->type != KEY_SET_EMPTY) {
             if (!(init_key(self, &(iter->keys[j]), p->type, p->str, p->len))) {
@@ -328,9 +328,9 @@ Key_Type Key_Set_Iterator_next(Key_Set_Iterator* self) {
 void Key_Set_Iterator_string(Key_Set_Iterator* self, char** strptr,
                              size_t* lenptr) {
     if (self->index <= self->length && strptr != NULL && lenptr != NULL) {
-        Key* p = &(self->keys[self->index]);
+        const Key* p = &(self->keys[self->index]);
 
-        ELTN_copy_string(self->pool, (char8_t**)strptr, lenptr, p->str,
+        ELTN_copy_string(self->pool, (char8_t **) strptr, lenptr, p->str,
                          p->len);
     }
 }

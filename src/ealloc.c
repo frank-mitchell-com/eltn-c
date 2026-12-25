@@ -50,7 +50,7 @@ ELTN_API void ELTN_Pool_new_with_alloc(ELTN_Pool** hptr, ELTN_Alloc alloc,
         return;
     }
 
-    ELTN_Pool* self = (ELTN_Pool *) alloc(state, NULL, sizeof(ELTN_Pool));
+    ELTN_Pool* self = alloc(state, NULL, sizeof(ELTN_Pool));
 
     if (self == NULL) {
         return;
@@ -107,9 +107,8 @@ void* ELTN_alloc(ELTN_Pool* h, size_t size) {
 void* ELTN_realloc(ELTN_Pool* h, void* ptr, size_t size) {
     if (h == NULL) {
         return realloc(ptr, size);
-    } else {
-        return h->alloc(h->alloc_state, ptr, size);
     }
+    return h->alloc(h->alloc_state, ptr, size);
 }
 
 void ELTN_free(ELTN_Pool* h, void* ptr) {
@@ -120,21 +119,21 @@ void ELTN_free(ELTN_Pool* h, void* ptr) {
     }
 }
 
-ELTN_API void* ELTN_Pool_alloc(ELTN_Pool * pool, size_t size) {
+ELTN_API void* ELTN_Pool_alloc(ELTN_Pool* pool, size_t size) {
     return ELTN_alloc(pool, size);
 }
 
-ELTN_API void* ELTN_Pool_realloc(ELTN_Pool * pool, void* ptr, size_t newsize) {
+ELTN_API void* ELTN_Pool_realloc(ELTN_Pool* pool, void* ptr, size_t newsize) {
     return ELTN_realloc(pool, ptr, newsize);
 }
 
-ELTN_API void ELTN_Pool_free(ELTN_Pool * pool, void* ptr) {
+ELTN_API void ELTN_Pool_free(ELTN_Pool* pool, void* ptr) {
     ELTN_free(pool, ptr);
 }
 
 void ELTN_copy_string(ELTN_Pool* h, char8_t** strptr, size_t* lenptr,
                       const char8_t* srcstr, size_t srclen) {
-    char8_t* dest = (char8_t *) ELTN_alloc(h, srclen + 1);
+    char8_t* dest = ELTN_alloc(h, srclen + 1);
 
     memset(dest, 0, srclen + 1);
     memcpy(dest, srcstr, srclen);
@@ -144,6 +143,5 @@ void ELTN_copy_string(ELTN_Pool* h, char8_t** strptr, size_t* lenptr,
 
 void ELTN_copy_c_string(ELTN_Pool* h, char** strptr, size_t* lenptr,
                         const char8_t* srcstr, size_t srclen) {
-    ELTN_copy_string(h, (char8_t **) strptr, lenptr,
-                     srcstr, srclen);
+    ELTN_copy_string(h, (char8_t **) strptr, lenptr, srcstr, srclen);
 }
