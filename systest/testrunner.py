@@ -52,6 +52,8 @@ from tabulate import tabulate
 
 DEFAULT_DIR = Path(__file__).resolve().parent
 
+LOGGER = logging.getLogger("testrunner")
+
 
 def executable(name: str):
     """
@@ -157,7 +159,7 @@ def is_excluded(config: TestConfig, test: Path) -> bool:
 
 def run_decoder_test(config: TestConfig, test: Path) -> TestResults:
     """
-    Run the ELTN decoder program and verity its output..
+    Run the ELTN decoder program and verity its output.
     :param config: The configuration for the current run
     :param test: The path to the ELTN test file
     :return: TestResults for a single test run
@@ -194,11 +196,9 @@ def verify_json_files(json_file: Path, json_text: Any, start_time: int) -> TestR
     """
     Compare contents at `json_file` with those in `json_text`, and generate TestResults.
     `start_time` is the time in nanoseconds when the test began.
-    information.
-    :rtype: TestResults
-    :param: json_file: Path to the json file
-    :param: json_text: Content of the json output
-    :param: start_time: Time in nanoseconds when the test started
+    :param json_file: Path to the JSON file
+    :param json_text: Content of the JSON output
+    :param start_time: Time in nanoseconds when the test started
     """
     expected: Any
     actual: Any
@@ -209,7 +209,7 @@ def verify_json_files(json_file: Path, json_text: Any, start_time: int) -> TestR
     if actual != expected:
         diff: dict = DeepDiff(expected, actual, ignore_order=True)
         if diff:
-            logging.error(f"{json_file}: {json.dumps(diff, indent=4)}")
+            LOGGER.error(f"{json_file}: {json.dumps(diff, indent=4)}")
             return report_failure(start_time)
 
     return report_success(start_time)
@@ -228,7 +228,7 @@ def report_and_log_failure(
     """
     end_time: int = time.perf_counter_ns()
     if process.stderr:
-        logging.error(f"{test}: {process.stderr}")
+        LOGGER.error(f"{test}: {process.stderr}")
     return TestResults(failed=1, nanoseconds=end_time - start_time)
 
 
@@ -291,7 +291,7 @@ def run_executable2(program: Path, input_text: str) -> subprocess.CompletedProce
     """
     process: subprocess.CompletedProcess
 
-    logging.info(f"Starting {program} ...")
+    LOGGER.info(f"Starting {program} ...")
 
     with tempfile.TemporaryFile() as fp:
         fp.write(input_text.encode())
@@ -306,7 +306,7 @@ def run_executable2(program: Path, input_text: str) -> subprocess.CompletedProce
             encoding="UTF-8",
         )
 
-    logging.info(f"{program} returned with status {process.returncode}")
+    LOGGER.info(f"{program} returned with status {process.returncode}")
 
     return process
 
@@ -320,7 +320,7 @@ def run_executable(program: Path, input_file: Path) -> subprocess.CompletedProce
     """
     process: subprocess.CompletedProcess
 
-    logging.info(f"Starting {program} ...")
+    LOGGER.info(f"Starting {program} ...")
 
     with open(input_file, "r") as f:
         process = subprocess.run(
@@ -332,7 +332,7 @@ def run_executable(program: Path, input_file: Path) -> subprocess.CompletedProce
             encoding="UTF-8",
         )
 
-    logging.info(f"{program} returned with status {process.returncode}")
+    LOGGER.info(f"{program} returned with status {process.returncode}")
 
     return process
 
@@ -361,17 +361,17 @@ def run_tests(
             total_result += result
             if detail is not None:
                 detail[test.relative_to(config.test_dir)] = result
-            logging.info(f"{test} is excluded; skipping")
+            LOGGER.info(f"{test} is excluded; skipping")
             continue
 
-        logging.info(f"Running {test} ...")
+        LOGGER.info(f"Running {test} ...")
         result = runner(config, test)
         total_result += result
         if detail is not None:
             detail[test.relative_to(config.test_dir)] = result
         if result.failed != 0:
-            logging.error(f"TEST FAILED: {test}")
-        logging.info(f"Test complete in {result.nanoseconds} ns.")
+            LOGGER.error(f"TEST FAILED: {test}")
+        LOGGER.info(f"Test complete in {result.nanoseconds} ns.")
     return total_result
 
 
@@ -396,6 +396,12 @@ def run_test_suite(
         total_result += run_tests(config, "*.json", run_encoder_test, detail)
 
     return total_result, detail
+
+
+def configure_default_logging(config: TestConfig) -> None:
+    name_map: dict[str, int] = logging.getLevelNamesMapping()
+    level: int = name_map[config.log_level.upper()]
+    logging.basicConfig(level=level, force=True)
 
 
 def configure_from_toml(config: TestConfig, toml: Path) -> None:
@@ -522,34 +528,38 @@ def parse_args() -> TestConfig:
         result.skip_encoder = args.no_encoder
 
     # Configure the Logging system here
-    if result.log_config is not None:
+    if result.log_config is None:
+        configure_default_logging(result)
+    else:
         try:
             with result.log_config.open() as fp:
                 logging.config.dictConfig(json.load(fp))
         except json.decoder.JSONDecodeError as e:
-            logging.error(f"{e.msg}; using defaults")
-
-    namemap: dict[str, int] = logging.getLevelNamesMapping()
-    logging.getLogger().setLevel(namemap[result.log_level.upper()])
+            configure_default_logging(result)
+            LOGGER.error(f"{e.msg}; using defaults")
+        except FileNotFoundError:
+            configure_default_logging(result)
+            LOGGER.error(f"{result.log_config} not found; using defaults")
 
     # Check that all paths exist, and testdir is a directory
     if not result.test_dir.is_dir():
-        logging.critical(f"{result.test_dir} is not a directory; exiting.")
+        LOGGER.critical(f"{result.test_dir} is not a directory; exiting.")
+        print("CRITICAL ERROR, exiting.", file=sys.stderr)
         sys.exit(1)
 
     if not (result.skip_decoder or result.decoder.exists()):
-        logging.warning(
+        LOGGER.warning(
             f"{result.encoder} not found; disabling ELTN => JSON tests.",
         )
         result.skip_decoder = True
 
     if not (result.skip_encoder or result.encoder.exists()):
-        loging.warning(
+        LOGGER.warning(
             f"{result.encoder} not found; disabling JSON => ELTN tests.",
         )
         result.skip_encoder = True
 
-    logging.debug(result)
+    LOGGER.debug(result)
 
     return result
 
